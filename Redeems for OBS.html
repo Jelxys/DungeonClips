@@ -1,0 +1,10 @@
+<!doctype html>
+<!-- Put this file in OBS as a Browser source. It shows your redeems from DungeonClips, and it waits by itself when DungeonClips isn't open yet. -->
+<html lang="en"><head><meta charset="utf-8"><title>Redeems</title><style>html,body{margin:0;background:transparent}</style></head><body><script>
+// It knocks until DungeonClips answers, and only then goes to its page. So an error page never ends up on your stream.
+(function knock() {
+  let open = false; const w = new WebSocket('ws://localhost:8793/awake');
+  w.onopen = () => { open = true; location.replace('http://localhost:8793/onstream?who=obs'); };
+  w.onclose = () => { if (!open) setTimeout(knock, 3000); };
+})();
+</script></body></html>

@@ -1,0 +1,19 @@
+DungeonClips
+Your tales, cut short.
+
+This is a program that turns your streams into short clips for TikTok, Instagram and YouTube.
+Your channel, your look and the place of Elman's portrait are filled in already.
+
+1. Double-click "DungeonClips-Setup.exe" and press Install.
+   Windows can warn you about it, because it isn't from a company. If your brother sent it to you,
+   press "More info" and "Run anyway".
+2. Open DungeonClips on your desktop, click Import, and pick one of your streams.
+   The first time, it downloads about 2 GB for the captions.
+3. Click a clip, change what you like, and press Download.
+
+Do you have an AI, like Claude Code, Codex or ChatGPT? Give it "SETUP FOR YOUR AI.md" and say:
+"Help me set this up, one step at a time."
+
+It never posts anything by itself, unless you turn that on.
+New versions come by themselves. You can turn that off in Settings, under Updates.
+Your clips, settings and logins stay on your own PC.

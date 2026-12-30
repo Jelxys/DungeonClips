@@ -1,0 +1,310 @@
+<!doctype html><!-- Your live Twitch chat in a small see-through window, over the game. DungeonClips shows this page in that window. -->
+<html lang="en"><head><meta charset="utf-8"><title>Chat</title><link rel="icon" href="data:,"><meta name="referrer" content="no-referrer">
+<!-- This page may only talk to DungeonClips itself, Twitch, and the three services with extra emotes -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: https://static-cdn.jtvnw.net https://cdn.betterttv.net https://cdn.frankerfacez.com https://cdn.7tv.app; connect-src 'self' wss://irc-ws.chat.twitch.tv ws://localhost:* ws://127.0.0.1:* https://api.betterttv.net https://api.frankerfacez.com https://7tv.io">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent}
+body{--fs:16px;--e:28px;--back:.55;color:#fff;font:600 var(--fs)/1.36 "Segoe UI Variable Text","Segoe UI",sans-serif;cursor:default;user-select:none;-webkit-user-select:none}
+#win{position:fixed;inset:0;overflow:hidden;border-radius:12px;border:1px solid #c9a866;box-shadow:inset 0 0 0 1px #0b0d0970}
+#win::before{content:"";position:absolute;inset:0;background:#161a13;opacity:var(--back);transition:opacity .25s}
+body.quiet:not(.over) #win::before{opacity:0;transition-duration:1s}
+
+/* the messages */
+#list{position:absolute;inset:0;overflow:hidden scroll;padding:34px 2px 6px 6px;-webkit-mask-image:linear-gradient(transparent,#000 18px);mask-image:linear-gradient(transparent,#000 18px)}
+#rows{min-height:100%;display:flex;flex-direction:column;justify-content:flex-end}
+.follow #list{overflow-anchor:none}
+#list::-webkit-scrollbar{width:6px}#list::-webkit-scrollbar-thumb{border-radius:3px;background:transparent}.over #list::-webkit-scrollbar-thumb{background:#c9a86680}
+.m{flex:none;padding:.14em .3em .16em .35em;border-left:3px solid transparent;border-radius:.35em;overflow-wrap:anywhere;transition:opacity 1s;-webkit-text-stroke:max(2.4px,.17em) #0b0d09;paint-order:stroke fill}
+.m.old{opacity:0}.over .m.old,body:not(.follow) .m.old{opacity:1;transition-duration:.15s}
+.n{font-weight:750}.act .t{font-style:italic}.t{unicode-bidi:isolate}
+.sub{font-size:max(10px,.8em);color:#d6caac;padding:0 2px;margin-left:-2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.time{font-size:max(10px,.78em);color:#c9bd9c;margin-right:.4em;font-variant-numeric:tabular-nums}
+body:not(.times) .time,body:not(.badges) .m .b{display:none}
+.b{display:inline-block;width:1.05em;height:1.05em;margin-right:.24em;vertical-align:-.16em}
+.e{height:var(--e);max-width:100%;object-fit:contain;vertical-align:middle;margin:-.3em .03em}
+.pile{display:inline-grid;vertical-align:middle;margin:-.3em .03em;justify-items:center}.pile .e{grid-area:1/1;margin:0}
+.hi{border-left-color:#c9a866;background:rgb(201 168 102/calc(var(--back)*.36))}
+.first{border-left-color:#c3b8ff}
+.news{border-left-color:#ffe08a;background:rgb(143 82 56/calc(var(--back)*.3))}.news .what{color:#ffe9ae}
+
+/* the bar on top. It lies over the messages, so nothing moves when it comes and goes */
+#bar{position:absolute;inset:0 0 auto;height:30px;display:flex;align-items:center;gap:2px;padding:0 5px 0 9px;background:#161a13;border-bottom:1px solid #c9a86640;font-size:13px;line-height:1;opacity:0;pointer-events:none;transition:opacity .15s}
+.need #bar,.over #bar,.open #bar,#bar:has(:focus-visible){opacity:1;pointer-events:auto}
+.need #bar,.over #bar,.open #bar{-webkit-app-region:drag;app-region:drag}.feel #bar{-webkit-app-region:no-drag;app-region:no-drag}
+#bar button,#set{-webkit-app-region:no-drag;app-region:no-drag}
+#dot{flex:none;width:8px;height:8px;border-radius:50%;background:#ffe08a;margin-right:5px}.on #dot{background:#7df0c0}.off #dot{background:#ff9db0}
+#say{flex:1;min-width:0;padding:2px 6px;font-weight:400;font-size:12px;color:#c9bd9c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+#bar button{flex:none;width:25px;height:24px;border-radius:7px;display:grid;place-items:center;color:#f2e8d2}#bar button:hover,#gear[aria-expanded=true]{background:#c9a86633;color:#fff}#x:hover{background:#ff7d95cc!important}
+#bar svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#less{font-size:11px}#more{font-size:14.500px}
+:focus-visible{outline:2px solid #f4d181;outline-offset:1px}
+@media(max-width:300px){#say{padding:0;visibility:hidden}}@media(max-width:200px){#bar{gap:0;padding-left:7px}#bar button{width:23px}}
+
+/* the small box with settings */
+#set{position:absolute;top:34px;right:5px;width:min(216px,calc(100% - 10px));max-height:calc(100% - 40px);overflow:auto;padding:9px 12px 11px;border-radius:11px;background:#20261d;border:1px solid #c9a86680;font-size:13px;line-height:1.3}
+#set label,#set .row{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:27px}#set output{color:#f4d181}
+#set input{accent-color:#c9a866;cursor:pointer;margin:0}#set [type=range]{display:block;width:100%;height:20px}
+#set [type=checkbox]{appearance:none;flex:none;width:32px;height:18px;border-radius:9px;background:#4a4a31;position:relative;transition:background .15s}#set [type=checkbox]::after{content:"";position:absolute;left:3px;top:3px;width:12px;height:12px;border-radius:50%;background:#fff;transition:left .15s}
+#set [type=checkbox]:checked{background:#58b9ee}#set [type=checkbox]:checked::after{left:17px}
+
+#new{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);max-width:94%;padding:5px 13px 6px;border-radius:15px;background:#c9a866;color:#161a13;font-size:13px;line-height:1.2;white-space:nowrap;box-shadow:0 0 0 2px #0b0d09}
+#none{position:absolute;inset:34px 10px 10px;display:grid;place-content:center;text-align:center;font-size:14px;color:#f2e8d2;-webkit-text-stroke:2.4px #0b0d09;paint-order:stroke fill}
+#tip{position:absolute;top:6px;left:6px;right:6px;margin:auto;width:fit-content;padding:4px 10px 5px;border-radius:9px;background:#161a13ee;border:1px solid #c9a86670;font-size:12.500px;line-height:1.3;text-align:center;pointer-events:none}
+body:is(.need,.over,.open):not(.lock) #tip{top:36px}
+.lock #win{border-color:transparent;box-shadow:none}.lock :is(#bar,#set,#new,#none){display:none}.lock #list::-webkit-scrollbar-thumb{background:transparent!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+</style></head><body class="need follow badges"><div id="win">
+<div id="list" tabindex="-1"><div id="rows" role="log" aria-live="off" aria-label="Chat messages"></div></div>
+<div id="none"></div><button id="new" hidden></button>
+<div id="bar"><span id="dot"></span><b>Chat</b><span id="say"></span>
+<button id="less" title="Smaller text" aria-label="Smaller text">A-</button><button id="more" title="Bigger text" aria-label="Bigger text">A+</button>
+<button id="gear" title="Background and more" aria-label="Background and more" aria-expanded="false" aria-controls="set"><svg viewBox="0 0 18 18"><path d="M2 5h6M12 5h4M2 13h3M9 13h7"/><circle cx="10" cy="5" r="2"/><circle cx="7" cy="13" r="2"/></svg></button>
+<button id="lock" title="Lock it: the mouse goes through it (Ctrl+Alt+C)" aria-label="Lock it, so the mouse goes through it"><svg viewBox="0 0 18 18"><rect x="3.500" y="8" width="11" height="7.500" rx="2"/><path d="M6 8V5.500a3 3 0 0 1 6 0V8"/></svg></button>
+<button id="x" title="Close the chat window" aria-label="Close the chat window"><svg viewBox="0 0 18 18"><path d="m4.500 4.500 9 9M13.500 4.500l-9 9"/></svg></button></div>
+<div id="set" role="group" aria-label="Chat settings" hidden>
+<label for="back">Background<output id="backsay"></output></label><input type="range" id="back" min="0" max="100" step="5">
+<label>Show the time<input type="checkbox" role="switch" id="times"></label><label>Show badges<input type="checkbox" role="switch" id="badges"></label><label>Messages fade away<input type="checkbox" role="switch" id="fades"></label>
+<div id="after"><label for="fade">After<output id="fadesay"></output></label><input type="range" id="fade" min="5" max="120" step="5"></div></div>
+<div id="tip" role="status" hidden></div></div>
+<script>
+const $ = i => document.getElementById(i), body = document.body, root = document.documentElement, wait = s => new Promise(f => setTimeout(f, s * 1000)), now = () => Date.now(), MAX = 150;
+const still = matchMedia('(prefers-reduced-motion:reduce)');
+function make(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+
+// ---------- small pictures in front of names and news, in the colors of the Nebula look ----------
+const icon = (color, path, title) => { const t = make('template'); t.innerHTML = `<svg class="b" viewBox="0 0 20 20" fill="${color}" stroke="#0b0d09" stroke-width="1.700" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke"><title>${title}</title>${path}</svg>`; return t.content.firstChild; };
+const STAR = '<path d="M10 1.500 12.600 7l6 .7-4.500 4 1.300 6L10 14.700 4.600 17.700l1.300-6-4.500-4 6-.7Z"/>', SHIELD = '<path d="M10 1.500 17 4v6c0 4-3 7-7 8.500C6 17 3 14 3 10V4Z"/>', GIFT = '<path d="M3 9h14v9H3ZM2 5.500h16V9H2ZM10 5.500V18M10 5.500C5 6 5 1.500 7.500 1.500 9.500 1.500 10 4 10 5.500 10 4 10.500 1.500 12.500 1.500 15 1.500 15 6 10 5.500Z"/>', GEM = '<path d="M10 1.500 16.500 11 10 18.500 3.500 11Z"/>', TICK = '<circle cx="10" cy="10" r="8.500"/><path d="m6 10.500 3 3 5.500-6.500" fill="none" stroke-width="2.400"/>';
+const BADGES = {
+  broadcaster: icon('#f4d181', '<path d="M2 6.500C2 3 5 2 8 3.500L12 3.500C15 2 18 3 18 6.500V11a8 7 0 0 1-16 0Z"/><path d="M7 9v2M13 9v2" stroke-width="2.200"/>', 'Streamer'),   // a little cat head
+  lead_moderator: icon('#8effd0', SHIELD, 'Lead moderator'), moderator: icon('#d9b873', SHIELD, 'Moderator'), vip: icon('#ffb3e6', '<path d="M5 3h10l4 5-9 10L1 8Z"/>', 'VIP'),
+  subscriber: icon('#ffe08a', STAR, 'Subscriber'), founder: icon('#ffc38a', STAR, 'Founder'), 'sub-gifter': icon('#ffb3b3', GIFT, 'Gave subs'), bits: icon('#d6b3ff', GEM, 'Gave bits'),
+  partner: icon('#c3a5ff', TICK, 'Partner'), staff: icon('#ffffff', TICK, 'Twitch staff'), admin: icon('#ffffff', TICK, 'Twitch admin'), global_mod: icon('#ffffff', TICK, 'Twitch moderator'),
+  'artist-badge': icon('#9dffcf', '<path d="M17.500 2.500c-5 2-8 5-9.500 8l2 2c3-1.500 6-5 7.500-10ZM7 11.500c-3 0-2 4-5 5 4 2.500 8 .5 7-3Z"/>', 'Artist'), premium: icon('#8ec5ff', '<path d="M2 5.500 6 9l4-6 4 6 4-3.500V16H2Z"/>', 'Prime'),
+};
+const NEWS = { sub: BADGES.subscriber, gift: BADGES['sub-gifter'], raid: icon('#f4d181', '<path d="m3 3 7 7-7 7M10 3l7 7-7 7" fill="none" stroke-width="5"/><path d="m3 3 7 7-7 7M10 3l7 7-7 7" fill="none" stroke="#f4d181" stroke-width="2.200"/>', 'Raid'), say: icon('#ffe08a', '<path d="M2 7.500h4L15 2.500v14l-9-4.500H2ZM5.500 12l1.500 6h3l-1.500-4.500"/>', 'Announcement') };
+
+// ---------- colors: dark names get lighter until you can read them on anything ----------
+const SPARE = ['#f4d181', '#c3b8ff', '#ffb3e6', '#c9a866', '#ffe08a', '#9dffcf'], known = new Map();
+function light([r, g, b]) { const f = v => (v /= 255) <= .04 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); }
+function readable(color, login) {
+  if (!/^#[0-9a-f]{6}$/i.test(color || '')) color = SPARE[[...login].reduce((n, c) => n + c.codePointAt(0), 0) % SPARE.length];
+  let c = known.get(color); if (c) return c;
+  let rgb = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+  for (let i = 0; i < 40 && light(rgb) < .46; i++) { const top = Math.max(...rgb); rgb = rgb.map(v => top > 20 && top < 232 ? v * 1.08 : v + (255 - v) * .1); }   // first brighter, then paler
+  if (known.size > 2000) known.clear(); known.set(color, c = `rgb(${rgb.map(Math.round).join()})`); return c;
+}
+
+// ---------- emotes: each service has a few sizes, we take the one that's just big enough ----------
+const KINDS = {   // sizes in dots, and the address
+  twitch: [[28, '1.0'], [56, '2.0'], [112, '3.0'], (p, s) => `https://static-cdn.jtvnw.net/emoticons/v2/${p.id}/${still.matches ? 'static' : 'default'}/dark/${s}`],
+  bttv: [[28, '1x'], [56, '2x'], [112, '3x'], (p, s) => `https://cdn.betterttv.net/emote/${p.id}/${still.matches && p.moves ? `static/${s}.webp` : s}`],
+  ffz: [[28, 1], [56, 2], [112, 4], (p, s) => `https://cdn.frankerfacez.com/emote/${p.id}/${p.moves && !still.matches ? 'animated/' : ''}${s}`],
+  seven: [[32, 1], [64, 2], [96, 3], [128, 4], (p, s) => `https://cdn.7tv.app/emote/${p.id}/${s}x${still.matches && p.moves ? '_static' : ''}.webp`],
+};
+function address(p) { const k = KINDS[p.kind], big = p.max || 9, sizes = k.slice(0, -1).filter((_, i) => i < big), need = tall() * devicePixelRatio / 1.04; return k.at(-1)(p, (sizes.find(s => s[0] >= need) || sizes.at(-1))[1]); }
+const tall = () => Math.round(look.size * 1.75);
+function emote(p, name) { const i = new Image(); i.className = 'e'; i.alt = i.title = name; i.decoding = 'async'; i.pic = p; i.onerror = () => i.replaceWith(name); i.src = address(p); return i; }
+function sharper() { for (const i of $('rows').querySelectorAll('.e')) { const a = address(i.pic); if (i.src !== a) i.src = a; } }
+
+let extra = new Map(), room = '', loaded = 0; const sets = {};   // name -> emote, from BetterTTV, FrankerFaceZ and 7TV
+const okid = id => /^[\w-]{1,90}$/.test(id);
+async function moreEmotes(id) {   // each one may fail, then the others still work and the old ones stay
+  loaded = now(); const get = async u => { const r = await fetch(u, { credentials: 'omit', signal: AbortSignal.timeout(20000) }); if (!r.ok) throw 0; return r.json(); };
+  const list = async (key, url, read) => { try { const d = await get(url); if (id !== room) return; const m = new Map(); for (const [name, p] of read(d)) if (typeof name === 'string' && name && okid(p.id)) m.set(name, p); sets[key] = m; } catch { } };
+  const bttv = l => (l || []).map(e => [e.code, { kind: 'bttv', id: e.id, moves: !!e.animated }]);
+  const ffz = l => (l || []).flatMap(s => s?.emoticons || []).filter(e => !e.hidden).map(e => [e.name, { kind: 'ffz', id: String(e.id), moves: !!e.animated, max: e.urls?.[4] ? 3 : e.urls?.[2] ? 2 : 1 }]);
+  const seven = l => (l || []).map(e => [e.name, { kind: 'seven', id: e.id, moves: !!e.data?.animated, over: !!(e.flags & 1 || e.data?.flags & 256) }]);
+  await Promise.all([
+    list('a', 'https://api.frankerfacez.com/v1/set/global', d => ffz(d.default_sets.map(n => d.sets[n]))), list('b', 'https://api.betterttv.net/3/cached/emotes/global', bttv), list('c', 'https://7tv.io/v3/emote-sets/global', d => seven(d.emotes)),
+    list('d', 'https://api.frankerfacez.com/v1/room/id/' + id, d => ffz(Object.values(d.sets))), list('e', 'https://api.betterttv.net/3/cached/users/twitch/' + id, d => bttv([...d.channelEmotes, ...d.sharedEmotes])), list('f', 'https://7tv.io/v3/users/twitch/' + id, d => seven(d.emote_set?.emotes)),
+  ]);
+  if (id !== room) return; const first = !extra.size; extra = new Map('abcdef'.split('').flatMap(k => [...(sets[k] || [])]));
+  if (first && extra.size) for (const m of shown) { const el = row(m); if (m.old) el.classList.add('old'); m.el.replaceWith(el); m.el = el; }   // the first messages came in before the emotes
+}
+
+// ---------- one message as a line on screen. What viewers type only ever goes in as plain text ----------
+const tidy = t => t.replace(/[\u{E0000}-\u{E007F}\u034F\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu, '').replace(/(\p{M}{4})\p{M}+/gu, '$1');   // no invisible letters, and no towers of accents
+function put(box, img, over) {   // some 7TV emotes lie on top of the one before
+  let last = box.lastChild; if (over && last?.nodeType === 3 && !last.data.trim()) last = last.previousSibling;
+  if (!over || !last?.matches?.('.e,.pile')) return box.append(img);
+  if (last.matches('.e')) { const p = make('span', 'pile'); last.replaceWith(p); p.append(last); last = p; } last.append(img);
+}
+function words(text, box) {
+  let plain = ''; const out = () => { if (plain) box.append(tidy(plain)); plain = ''; };
+  if (!extra.size) plain = text; else for (const w of text.split(/(\s+)/)) { const p = extra.get(w); if (p) { out(); put(box, emote(p, w), p.over); } else plain += w; }
+  out();
+}
+function fill(box, text, emotes, from) {
+  if (!emotes) return words(text.slice(from), box);
+  const all = [...text], spots = [];   // Twitch counts whole letters, so an emoji is one
+  for (const g of emotes.split('/')) { const [id, where = ''] = g.split(':'); if (okid(id)) for (const w of where.split(',')) { const m = /^(\d+)-(\d+)$/.exec(w); if (m) spots.push([+m[1], +m[2], id]); } }
+  let at = [...text.slice(0, from)].length;
+  for (const [a, b, id] of spots.sort((x, y) => x[0] - y[0])) {
+    if (a < at || b < a || b >= all.length) continue;
+    words(all.slice(at, a).join(''), box); put(box, emote({ kind: 'twitch', id }, all.slice(a, b + 1).join(''))); at = b + 1;
+  }
+  words(all.slice(at).join(''), box);
+}
+const whole = v => /^\d{1,15}$/.test(v || '') ? +v : 0, clock = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' });
+function row(m) {
+  const t = m.tags, el = make('div', 'm'), notes = [], sub = (s, c) => el.append(make('div', 'sub' + (c || ''), tidy(s))); let text = m.text, from = 0;
+  if (t['reply-parent-msg-id']) {
+    const to = t['reply-parent-display-name'] || t['reply-parent-user-login'] || 'someone', at = '@' + to.toLowerCase() + ' '; sub(`answering ${to}: ${t['reply-parent-msg-body'] || ''}`);
+    if (text.toLowerCase().startsWith(at)) from = at.length;
+  }
+  if (t['first-msg'] === '1') { notes.push('first message here'); el.classList.add('first'); }
+  if (whole(t.bits)) { notes.push(whole(t.bits).toLocaleString() + (t.bits === '1' ? ' bit' : ' bits')); el.classList.add('news'); }
+  if (t['msg-id'] === 'highlighted-message') { notes.push('highlighted message'); el.classList.add('hi'); }
+  if (t['source-room-id'] && t['room-id'] && t['source-room-id'] !== t['room-id']) notes.push('from the shared chat');
+  if (notes.length) sub(notes.join(', '), whole(t.bits) ? ' what' : '');
+  const line = make('div'), act = /^\u0001ACTION ([^\u0001]*)\u0001?$/.exec(text); el.append(line);
+  if (act) { text = act[1]; el.classList.add('act'); }
+  if (m.news) {
+    el.classList.add('news'); line.append(NEWS[m.news].cloneNode(true), make('span', 'what', tidy(m.words))); if (!text) return el;
+  }
+  const l = m.news ? make('div') : line; if (m.news) el.append(l);
+  l.append(make('span', 'time', clock.format(whole(t['tmi-sent-ts']) || m.at).replace(/\s?[AP]M$/i, '')));
+  for (const b of (t.badges || '').split(',')) { const k = b.split('/')[0]; if (Object.hasOwn(BADGES, k)) l.append(BADGES[k].cloneNode(true)); }
+  const shownName = tidy(t['display-name'] || '').trim().slice(0, 40) || m.login, who = make('span', 'n', shownName.toLowerCase() === m.login || /^[\x20-\x7e]*$/.test(shownName) ? shownName : `${shownName} (${m.login})`);
+  who.style.color = readable(t.color, m.login); const said = make('span', 't'); fill(said, text, t.emotes, from); l.append(who, act ? ' ' : ': ', said);
+  if (m.login !== channel && (callsMe?.test(m.text) || t['reply-parent-user-login'] === channel)) el.classList.add('hi');
+  return el;
+}
+
+// ---------- showing them: all new ones together, once per picture that the screen draws ----------
+let shown = [], todo = [], due = 0, follow = true, fresh = 0, ever = false, hand = 0; const list = $('list');
+function add(m) { m.at = now(); todo.push(m); if (todo.length > MAX) todo.shift(); fresh++; if (!due) due = requestAnimationFrame(draw); }
+function draw() {
+  due = 0; if (!follow) return button();
+  const f = document.createDocumentFragment(); for (const m of todo) { m.el = row(m); f.append(m.el); shown.push(m); } todo = []; fresh = 0;
+  while (shown.length > MAX) shown.shift().el?.remove(); $('rows').append(f); if (!ever && shown.length) { ever = true; bar(); } down(); ages();
+}
+function drop(test) { const keep = m => !test(m) || (m.el?.remove(), false); const n = todo.length; todo = todo.filter(keep); shown = shown.filter(keep); fresh = Math.max(0, fresh - n + todo.length); if (!follow) button(); }
+const down = () => { if (follow) list.scrollTop = 1e7; }, low = () => list.scrollHeight - list.scrollTop - list.clientHeight < 6;
+function button() { $('new').hidden = follow; $('new').textContent = !fresh ? 'Back to the newest' : `${fresh > MAX ? MAX + '+' : fresh} new message${fresh === 1 ? '' : 's'}`; }
+function live(on) { if (follow === on) return; follow = on; body.classList.toggle('follow', on); if (on) draw(); button(); }
+for (const e of ['wheel', 'pointerdown', 'keydown', 'touchmove']) list.addEventListener(e, () => hand = now(), { passive: true });
+list.addEventListener('pointermove', e => { if (e.buttons) hand = now(); });
+list.addEventListener('scroll', () => { if (low()) live(true); else if (now() - hand < 600 && !look.lock) live(false); });   // only your own hand stops it, not a picture that loads late
+$('new').onclick = () => live(true); const fit = new ResizeObserver(down); fit.observe($('rows')); fit.observe(list); addEventListener('resize', sharper);
+function ages() {   // old messages fade away. They come back while the mouse is over the window
+  const line = look.fade ? now() - look.fade * 1000 : 0; let left = 0; for (const m of shown) { const old = m.at < line; if (old !== !!m.old) m.el.classList.toggle('old', m.old = old); if (!old) left++; }
+  body.classList.toggle('quiet', !!look.fade && ever && !left && follow);
+}
+setInterval(ages, 1000);
+
+// ---------- reading what Twitch sends ----------
+const UNDO = { ':': ';', s: ' ', '\\': '\\', r: ' ', n: ' ' }, gifts = new Set(); let channel = '', callsMe = null;
+const plain = v => v.includes('\\') ? v.replace(/\\(.?)/gs, (_, c) => UNDO[c] ?? c) : v;
+function read(l) {
+  const tags = Object.create(null); let from = '', i;
+  if (l[0] === '@') { if ((i = l.indexOf(' ')) < 0) return; for (const t of l.slice(1, i).split(';')) { const k = t.indexOf('='); if (k > 0) tags[t.slice(0, k)] = plain(t.slice(k + 1)); } l = l.slice(i).trimStart(); }
+  if (l[0] === ':') { if ((i = l.indexOf(' ')) < 0) return; from = l.slice(1, i); l = l.slice(i).trimStart(); }
+  i = l.indexOf(' :'); const text = i < 0 ? '' : l.slice(i + 2), [what, where, more] = (i < 0 ? l : l.slice(0, i)).split(' '), login = (tags.login || from.split('!')[0]).toLowerCase(), id = tags.id || '';
+  if (what === 'PING') return line.send('PONG :' + text);
+  if (what === 'RECONNECT') return lost('off', true);
+  if (where?.toLowerCase() !== '#' + channel) return;
+  if (what === 'PRIVMSG') { if (login && text) add({ tags, login, id, text }); }
+  else if (what === 'USERNOTICE') news(tags, login, id, text);
+  else if (what === 'CLEARCHAT') { const who = (text || more || '').toLowerCase(); drop(m => !who || m.login === who); }   // someone was timed out, or chat was cleared
+  else if (what === 'CLEARMSG') { const gone = tags['target-msg-id']; if (gone) drop(m => m.id === gone); }
+  else if (what === 'ROOMSTATE') { state('on'); const r = tags['room-id']; if (whole(r) && r !== room) { room = r; for (const k in sets) delete sets[k]; extra = new Map(); moreEmotes(r); } }
+  else if (what === 'NOTICE' && /suspended|banned/.test(tags['msg-id'] || '')) state('lost');
+}
+function news(tags, login, id, text) {   // subs, gifts, raids and announcements
+  const kind = tags['msg-id'] === 'sharedchatnotice' ? tags['source-msg-id'] || '' : tags['msg-id'] || '', pack = tags['msg-param-community-gift-id'] || tags['msg-param-origin-id'];
+  if (/submysterygift$/.test(kind) && pack) { if (gifts.size > 200) gifts.clear(); gifts.add(pack); }
+  else if (/subgift$/.test(kind) && gifts.has(pack)) return;   // "50 subs" is one line, not 51
+  const said = tags['system-msg'] || (kind === 'announcement' ? 'Announcement' : ''); if (!said && !text) return;
+  add({ tags, login, id, text, words: said || 'News', news: /gift/.test(kind) ? 'gift' : /raid/.test(kind) ? 'raid' : kind === 'announcement' ? 'say' : 'sub' });
+}
+
+// Only reads the public chat, as a guest. No login needed. Tests may use another address, but only on this computer
+const IRC = (() => { try { const u = new URL(new URLSearchParams(location.search).get('irc')); if (u.protocol === 'ws:' && ['localhost', '127.0.0.1'].includes(u.hostname)) return u.href; } catch { } return 'wss://irc-ws.chat.twitch.tv:443'; })();
+let line = null, tries = 0, again = 0, born = 0, heard = 0, asked = 0, link = '', badSince = 0, gone = false;
+function hang() { clearTimeout(again); const l = line; line = null; if (l) { l.onopen = l.onmessage = l.onclose = null; try { l.close(); } catch { } } }
+function connect() {
+  hang(); if (!channel) return state('none'); const l = line = new WebSocket(IRC); born = heard = now(); asked = 0; state('dial');
+  l.onopen = () => ['CAP REQ :twitch.tv/tags twitch.tv/commands', 'NICK justinfan' + (10000 + Math.random() * 80000 | 0), 'JOIN #' + channel].forEach(s => l.send(s));
+  l.onmessage = e => { heard = now(); asked = 0; for (const s of String(e.data).split(/\r?\n/)) if (s && l === line) try { read(s); } catch (x) { console.warn('skipped a line', x); } };
+  l.onclose = () => lost();
+}
+function lost(why = 'off', soon) {   // tries again by itself, with longer and longer breaks up to 30 s
+  const good = link === 'on' && now() - born > 20000; hang(); if (good) tries = 0; state(why);
+  again = setTimeout(connect, soon && good ? 300 : Math.min(30000, 1000 * 2 ** tries++) * (.8 + Math.random() * .2));
+}
+setInterval(() => {   // is the line still alive?
+  if (line && link === 'dial' && now() - born > 12000) lost(line.readyState === 1 ? 'lost' : 'off');   // Twitch answers, but knows no such channel
+  else if (line && link === 'on') { if (asked) { if (now() - asked > 9000) lost(); } else if (now() - heard > 60000) { asked = now(); try { line.send('PING :clip'); } catch { lost(); } } }
+  if (room && now() - loaded > 18e5) moreEmotes(room); strip();
+}, 3000);
+addEventListener('online', () => { if (channel && link !== 'on') { tries = 0; connect(); } });
+
+// ---------- the bar, and what it says ----------
+let trouble = '';   // the last thing that went wrong. Its words stay while it tries again
+function state(s) { link = s; if (s !== 'dial') trouble = s === 'off' || s === 'lost' ? s : ''; if (s === 'on') badSince = 0; else badSince ||= now(); bar(); strip(); }
+function bar() {
+  const [short, long] = { '': ['connecting', 'Connecting'], none: ['no channel', 'No Twitch name yet. Add it in DungeonClips.'], dial: ['connecting', `Connecting to the chat of ${channel}`], on: ['connected', `Connected to ${channel}. New messages show up here.`], off: ['trying again', 'No connection to Twitch. Trying again.'], lost: ['not found', `Can't find the chat of ${channel}. Trying again.`] }[link === 'dial' && trouble || link];
+  const w = gone && link === 'on' ? 'DungeonClips is closed' : short; $('say').textContent = w; $('dot').title = $('say').title = long; $('none').textContent = gone && !link ? 'DungeonClips is closed. Trying again.' : long; $('none').hidden = ever;
+  body.classList.toggle('on', link === 'on' && !gone); body.classList.toggle('off', !!trouble || link === 'none' || gone); body.classList.toggle('need', !ever);
+}
+let hint = '', hintEnd = 0;
+function tell(text, secs = 4) { hint = text; clearTimeout(hintEnd); hintEnd = setTimeout(() => { hint = ''; strip(); }, secs * 1000); strip(); }
+function strip() { const t = hint || (ever && channel && badSince && now() - badSince > 6000 ? 'No connection to Twitch. Trying again.' : ''); $('tip').hidden = !t; $('tip').textContent = t; }
+
+// The bar shows while the mouse is over the window. Windows keeps the mouse to itself on the part you can drag, so there we have to feel for it now and then
+let moved = 0, press = false, peek = 0;
+function here(e) { moved = now(); clearTimeout(peek); body.classList.remove('feel'); body.classList.add('over'); if (e.clientY < 34) peek = setTimeout(feel, 2500); }
+function feel() { body.classList.add('feel'); peek = setTimeout(() => { body.classList.remove('feel'); if (press || root.matches(':hover') && now() - moved < 15000) peek = setTimeout(feel, 2500); else away(); }, 180); }
+function away() { if (press) return peek = setTimeout(away, 500); body.classList.remove('over'); box(false); }
+root.addEventListener('mousemove', here); root.addEventListener('mouseenter', here);
+root.addEventListener('mouseleave', e => { clearTimeout(peek); peek = body.classList.contains('open') ? setTimeout(away, 4000) : e.clientY > 0 && e.clientY < 40 ? setTimeout(feel, 1500) : setTimeout(away, 250); });
+addEventListener('pointerdown', () => press = true, true); for (const e of ['pointerup', 'pointercancel', 'blur']) addEventListener(e, () => press = false, true);
+
+// ---------- how it looks. Changes show at once here and go to DungeonClips, at most 5 times a second ----------
+let look = { size: 16, back: 55, lock: false, times: false, badges: true, fade: 0 }, theirs = look, unsent = {}, sending = 0, sentAt = 0, settle = 0; const mine = {};
+const num = (v, a, b, or) => typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : or, yes = (v, or) => typeof v === 'boolean' ? v : or;
+const clean = (l, o) => ({ size: num(l.size, 10, 40, o.size), back: num(l.back, 0, 100, o.back), lock: yes(l.lock, o.lock), times: yes(l.times, o.times), badges: yes(l.badges, o.badges), fade: num(l.fade, 0, 3600, o.fade) });
+let worn = {};
+function wear(l) {
+  const was = worn; look = worn = l; body.style.setProperty('--fs', l.size + 'px'); body.style.setProperty('--e', tall() + 'px'); body.style.setProperty('--back', l.back / 100);
+  for (const k of ['lock', 'times', 'badges']) body.classList.toggle(k, l[k]);
+  $('back').value = l.back; $('backsay').textContent = Math.round(l.back) + '%'; $('times').checked = l.times; $('badges').checked = l.badges; $('fades').checked = l.fade > 0; $('after').hidden = !l.fade; if (l.fade) $('fade').value = l.fade; $('fadesay').textContent = Math.round(l.fade) + ' s';
+  $('less').disabled = l.size <= 10; $('more').disabled = l.size >= 40; if (was.size !== l.size) sharper(); if (was.fade !== l.fade) ages();
+  if (l.lock && !was.lock) { box(false); body.classList.remove('over', 'feel'); live(true); document.activeElement?.blur(); tell('Locked. The mouse goes through it. Ctrl+Alt+C unlocks it.'); } else if (!l.lock && was.lock) { hint = ''; strip(); }
+  down();
+}
+async function post(what) { try { return (await fetch('/chatwin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Clip-Line': '1' }, body: JSON.stringify(what), signal: AbortSignal.timeout(8000) })).ok; } catch { return false; } }
+function change(part) { for (const k in part) mine[k] = now() + 1000; Object.assign(unsent, part); wear({ ...look, ...part }); sending ||= setTimeout(send, Math.max(0, sentAt + 220 - now())); }
+function send() { sending = 0; sentAt = now(); const l = unsent; unsent = {}; post({ do: 'look', look: l }); }
+function agree() {   // what DungeonClips says counts, except for what you're changing right now
+  clearTimeout(settle); const l = { ...theirs }; let late = 0; for (const k in l) if (mine[k] > now()) { l[k] = look[k]; late = Math.max(late, mine[k]); } wear(l); if (late) settle = setTimeout(agree, late - now() + 30);
+}
+const step = d => { const s = Math.min(40, Math.max(10, look.size + d * (look.size + (d < 0 ? -1 : 0) >= 20 ? 2 : 1))); if (s !== look.size) change({ size: s }); };
+$('less').onclick = () => step(-1); $('more').onclick = () => step(1); addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); if (e.deltaY) step(e.deltaY < 0 ? 1 : -1); } }, { passive: false });
+$('back').oninput = e => change({ back: +e.target.value }); for (const k of ['times', 'badges']) $(k).onchange = e => change({ [k]: e.target.checked });
+let lastFade = 20; $('fades').onchange = e => { if (look.fade) lastFade = look.fade; change({ fade: e.target.checked ? lastFade : 0 }); }; $('fade').oninput = e => change({ fade: +e.target.value });
+$('lock').onclick = async () => { mine.lock = now() + 1000; wear({ ...look, lock: true }); if (!await post({ do: 'lock' })) { wear({ ...look, lock: false }); tell("Can't lock it now, DungeonClips is closed."); } };
+$('x').onclick = async () => { if (!await post({ do: 'close' })) { tell("DungeonClips is closed, so this can't close by itself."); window.close(); } };
+function box(open) { $('set').hidden = !open; $('gear').setAttribute('aria-expanded', open); body.classList.toggle('open', open); }
+$('gear').onclick = () => box($('set').hidden); addEventListener('blur', () => box(false)); addEventListener('keydown', e => { if (e.key === 'Escape') box(false); });
+addEventListener('pointerdown', e => { if (!$('set').hidden && !e.target.closest('#set,#gear')) box(false); });
+
+function take(d) {
+  const c = String(d.channel || '').trim().replace(/^[@#]/, '').toLowerCase(); theirs = clean(d.look || {}, theirs); agree(); if (c === channel && link) return;
+  channel = /^[a-z0-9_]{1,30}$/.test(c) ? c : ''; const part = channel.split('_')[0], names = part.length > 3 && !/^\d+$/.test(part) ? `${channel}|${part}` : channel; callsMe = channel ? new RegExp(`(?<![\\p{L}\\p{N}_])(${names})(?![\\p{L}\\p{N}_])`, 'iu') : null;
+  drop(() => true); live(true); ever = false; room = ''; extra = new Map(); tries = 0; badSince = 0; connect();
+}
+wear(look); bar();
+(async function listen() {
+  let n = -1;
+  for (; ;) {
+    const t = now();
+    try {
+      const r = await fetch('/livechat/next?after=' + n, { cache: 'no-store', signal: AbortSignal.timeout(45000) }); if (!r.ok) throw 0; const d = await r.json(); if (!Number.isInteger(d.n)) throw 0;
+      if (gone) { gone = false; bar(); } if (d.n !== n) take(d); else if (now() - t < 1000) await wait(1); n = d.n;
+    } catch { n = -1; if (!gone) { gone = true; bar(); } await wait(3); }   // DungeonClips is closed right now. Chat goes on without it
+  }
+})();
+</script></body></html>

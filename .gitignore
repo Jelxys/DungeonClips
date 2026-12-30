@@ -1,0 +1,21 @@
+# your own things, so they never end up online
+saves/
+clips/
+emotes/
+sounds/
+quotes/
+rewards/
+logos/
+films/
+suite/
+voices/
+spoken/
+ai voices/
+sharper/
+Downloads/
+parts/sign/
+# made by the setup
+engine/
+tools/ffmpeg/
+*Setup.exe
+__pycache__/

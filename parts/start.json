@@ -1,0 +1,26 @@
+{
+ "updates": "Jelxys/DungeonClips",
+ "name": "The DM",
+ "channel": "the_dungeon_master_",
+ "about": "Fantasy roleplay streams. Mostly Skyrim roleplay on the Daedric Online server as Elman, a wandering veteran and former physician. Also Dungeons & Dragons and other tabletop games. The story and the characters come first, so a good clip is a scene that a stranger can follow: a choice, a secret, a tense talk or a funny one, with enough of the talk before it. The portrait of Elman in the bottom right corner is the streamer's avatar. The streams are marked 18+. Names to spell right: Elman, Daedric Online, Septims.",
+ "theme": "dungeon",
+ "look": {
+  "cam": [
+   0.8,
+   0.578,
+   0.19,
+   0.285
+  ],
+  "gz": 1.4,
+  "gy": 0.5,
+  "gh": 0.71,
+  "color": "#e0b36a",
+  "font": "Palatino Linotype",
+  "fw": 0.514
+ },
+ "me": [
+  "#f8e6bb",
+  "#d59c46",
+  "#1d140a"
+ ]
+}
