@@ -59,11 +59,12 @@ from parts import phone   # noqa: E402
 
 
 def certificate(ip, new=False):
-    """The same kind that Windows makes, from openssl."""
+    """The same kind that Windows makes, from openssl. With settings of its own, because the ones of a Mac put basicConstraints in it one more time, and Python doesn't take that."""
     f = phone.keyfile(ip)
     if new or not os.path.exists(f):
-        subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '390', '-subj', '/CN=JelxClips phone remote', '-addext', f'subjectAltName=IP:{ip}', '-addext', 'basicConstraints=critical,CA:FALSE',
-                        '-addext', 'extendedKeyUsage=serverAuth', '-keyout', f + '.k', '-out', f + '.c'], check=True, capture_output=True)
+        pathlib.Path(f + '.cnf').write_text(f'[req]\ndistinguished_name=who\nx509_extensions=more\nprompt=no\n[who]\nCN=JelxClips phone remote\n[more]\nbasicConstraints=critical,CA:FALSE\n'
+                                            f'keyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=IP:{ip}\n')
+        subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '390', '-config', f + '.cnf', '-keyout', f + '.k', '-out', f + '.c'], check=True, capture_output=True)
         pathlib.Path(f).write_text(pathlib.Path(f + '.c').read_text() + pathlib.Path(f + '.k').read_text())
     return hashlib.sha256(ssl.PEM_cert_to_DER_cert(pathlib.Path(f + '.c').read_text())).hexdigest().upper()
 
