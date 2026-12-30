@@ -291,7 +291,7 @@ const hadCopy = {}; let mashT = 0, turn = 0, saves = 0; function pull() { return
   lists(); if (arch && !C && V && !opening.busy) open1('full'); if (laterShow && $('dlg').open) laterShow(); if (mashShow && $('dlg').open) mashShow(); if (mode === 'calendar') { calShow(); calPull(); } if (mashDone) { const [a, b] = mashDone; mashDone = null; if (!$('dlg').open && !waiting.size && !document.activeElement.closest('input,textarea') && vid.paused) (async () => { if (arch || !V || V.id !== a) await pickVod(a); go('edit'); await open1(b); })(); } if (stuck && dirty && !saving) save(); upLook();   // tries again by itself, once there's room or DungeonClips is back
 }
 // ---------- a new version, while the window stays open ----------
-const MINE = 1232;   // the same number is in app.py
+const MINE = 1233;   // the same number is in app.py
 let upOn = false, lastDid = performance.now(); for (const e of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'input']) addEventListener(e, () => lastDid = performance.now(), { capture: true, passive: true });
 addEventListener('keydown', e => { if (upOn) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 const upFree = () => !upOn && !!S && !dirty && !saving && !hold && !stepping && !waiting.size && !$('dlg').open && vid.paused && !document.querySelector('#menu:popover-open');
