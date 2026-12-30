@@ -26,11 +26,11 @@ DungeonClips turns long streams into short vertical clips for TikTok, Instagram 
 
 ## 1. Install it
 
-Get `DungeonClips-Setup.exe` from https://github.com/Jelxys/DungeonClips/releases/latest, or use the one that their brother sent.
+Get `DungeonClips-Setup.exe` from https://github.com/Jelxys/DungeonClips/releases/latest, or use the one that Jelxys sent.
 
 <!--file-->
 1. Ask The DM to double-click `DungeonClips-Setup.exe` and press **Install**. It goes in `C:\Users\<their name>\DungeonClips`, with a shortcut on the desktop.
-2. Windows can say "Windows protected your PC", because this setup isn't signed by a company. If the file came from that page or straight from their brother, they can press **More info** and **Run anyway**. That's their choice, so don't do it for them. If their virus scanner stops it, don't switch the scanner off. Tell them what it said.
+2. Windows can say "Windows protected your PC", because this setup isn't signed by a company. If the file came from that page or straight from Jelxys, they can press **More info** and **Run anyway**. That's their choice, so don't do it for them. If their virus scanner stops it, don't switch the scanner off. Tell them what it said.
 3. If it offers Microsoft's **Visual C++ Redistributable**, they can say yes. It's Microsoft's own download, and the captions need it.
 4. Press **Open it**, or use the shortcut.
 
@@ -157,10 +157,10 @@ For this channel: start a clip where the scene starts, and not at the punchline.
 
 ## Updates, backup and taking it off
 
-- **Updates come by themselves.** Their brother pushes a new version to https://github.com/Jelxys/DungeonClips, and DungeonClips looks there every 3 hours while it's open, and not while they're live. It tries the new version in a folder of its own first, and starts it when nobody touches the window for 20 seconds. Clips and settings stay. If it doesn't start, the old one goes back.
-- **Settings**, **Updates** has a switch for that, and **Look now**. Tell The DM about it, because it means that their brother can change the program on this PC. With the switch off, they can press **Look now** when they want one.
+- **Updates come by themselves.** Jelxys pushes a new version to https://github.com/Jelxys/DungeonClips, and DungeonClips looks there every 3 hours while it's open, and not while they're live. It tries the new version in a folder of its own first, and starts it when nobody touches the window for 20 seconds. Clips and settings stay. If it doesn't start, the old one goes back.
+- **Settings**, **Updates** has a switch for that, and **Look now**. Tell The DM about it, because it means that Jelxys can change the program on this PC. With the switch off, they can press **Look now** when they want one.
 - Sometimes it says that a version needs the new setup. Then get it from https://github.com/Jelxys/DungeonClips/releases/latest, close DungeonClips, and run it.
-- **Did you change the code here?** An update puts the new `parts` folder over it. The old one is kept in `saves`, in `parts before` with the date. Tell their brother about the change, so it can go in the next version.
+- **Did you change the code here?** An update puts the new `parts` folder over it. The old one is kept in `saves`, in `parts before` with the date. Tell Jelxys about the change, so it can go in the next version.
 - **Backup:** copy `saves`, `clips`, `emotes`, `sounds`, `rewards` and `logos`. The keys in there only open on this PC.
 - **Take it off:** Windows Settings, Apps, DungeonClips. Clips and settings stay in the folder.
 

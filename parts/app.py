@@ -6,7 +6,7 @@ PORT = int(os.environ.get('CLIPLINE_PORT', 8793))
 ORIGIN = f'http://localhost:{PORT}'
 VIDEO = ('.mp4', '.mkv', '.mov', '.flv', '.ts', '.webm', '.avi')
 Oops = find.Oops
-VERSION = 1229         # the same number is in page.html, as MINE. When both go up, DungeonClips puts the new version to work by itself (update.py)
+VERSION = 1230         # the same number is in page.html, as MINE. When both go up, DungeonClips puts the new version to work by itself (update.py)
 
 # ---------- WORK ----------
 # VODs go one at a time, because each one keeps half of the processor busy. Making and posting has its own line.
