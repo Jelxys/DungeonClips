@@ -48,9 +48,10 @@ nav button{flex:1;min-width:0;min-height:52px;padding:4px;font-size:14px}
 /* Nebbi's two looks, and the one of the valley. The other looks are only colors */
 body::before{content:"";position:fixed;inset:0;z-index:-1}
 [data-theme=clouds] body,[data-theme=nebbi] body,[data-theme=dungeon] body{background:none}
-[data-theme=clouds] body::before{background:#1b2280 url(/clouds.jpg) 50% 100%/cover}
+[data-theme=clouds] body::before{background:linear-gradient(#151a5000 45%,#151a50ad 75%),#1b2280 url(/clouds.jpg) 50% 100%/cover}
 [data-theme=nebbi] body::before{background:radial-gradient(1.5px 1.5px at 12% 18%,#fff,#fff0),radial-gradient(1px 1px at 78% 9%,#fff,#fff0),radial-gradient(1.5px 1.5px at 64% 31%,#bfe9ff,#fff0),radial-gradient(1px 1px at 33% 44%,#fff,#fff0),radial-gradient(1.5px 1.5px at 88% 57%,#fff,#fff0),radial-gradient(1px 1px at 19% 71%,#bfe9ff,#fff0),radial-gradient(1.5px 1.5px at 52% 83%,#fff,#fff0),radial-gradient(70% 42% at 88% 14%,#7a3cc48c,#7a3cc400),radial-gradient(80% 46% at 6% 58%,#14a8cd6b,#14a8cd00),radial-gradient(90% 40% at 70% 100%,#8b4fc473,#8b4fc400),#070a20}
-[data-theme=dungeon] body::before{background:#161b17 url(/dungeon.jpg) 50% 62%/cover}
+[data-theme=dungeon] body::before{background:linear-gradient(#141914a6,#1419148c),#161b17 url(/dungeon.jpg) 50% 62%/cover}
+[data-theme=clouds] :is(h2,main p),[data-theme=nebbi] :is(h2,main p),[data-theme=dungeon] :is(h2,main p){color:var(--ink);text-shadow:0 1px 5px var(--paper),0 0 2px var(--paper)}
 [data-theme=clouds] :is(header,nav){background:#151a50e0}[data-theme=nebbi] :is(header,nav){background:#0a0c1fe0}[data-theme=dungeon] :is(header,nav){background:#141914e6}
 [data-theme=clouds] :is(.tiles button,.song,.line):not(.on){background:#232a72d9}[data-theme=nebbi] :is(.tiles button,.song,.line):not(.on){background:#131b3bd9}[data-theme=dungeon] :is(.tiles button,.song,.line):not(.on){background:#242b23e0}
 [data-theme=clouds] :is(button,.song){border-radius:20px}[data-theme=clouds] :is(#look,.live){border-radius:50px}[data-theme=clouds] .tiles button{border-width:2px}[data-theme=clouds] .on{box-shadow:0 0 18px #9aa4ff80}

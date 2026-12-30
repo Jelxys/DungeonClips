@@ -46,10 +46,10 @@ extension EnvironmentValues { var look: Look { get { self[LookKey.self] } set { 
 
 /// What's behind everything.
 struct Behind: View {
-    let look: Look
+    let look: Look, words: Bool   // is there a lot to read on top of it?
     private let stars: [(Double, Double, Double)] = [(0.12, 0.18, 1.5), (0.78, 0.09, 1.0), (0.64, 0.31, 1.5), (0.33, 0.44, 1.0), (0.88, 0.57, 1.5), (0.19, 0.71, 1.0), (0.52, 0.83, 1.5), (0.42, 0.06, 1.0), (0.07, 0.4, 1.0), (0.7, 0.92, 1.0)]
 
-    init(look: Look) { self.look = look }
+    init(look: Look, words: Bool) { self.look = look; self.words = words }
 
     var body: some View {
         GeometryReader { g in
@@ -57,7 +57,7 @@ struct Behind: View {
                 look.paper
                 if let p = look.picture, let i = UIImage(named: p) {
                     Image(uiImage: i).resizable().scaledToFill().frame(width: g.size.width, height: g.size.height, alignment: .bottom).clipped()
-                    look.paper.opacity(look.key == "dungeon" ? 0.55 : 0.2)
+                    look.paper.opacity(words ? 0.66 : look.key == "dungeon" ? 0.55 : 0.4)
                 } else if look.key == "nebbi" {
                     RadialGradient(colors: [Color(red: 0.48, green: 0.24, blue: 0.77).opacity(0.55), .clear], center: .init(x: 0.9, y: 0.14), startRadius: 0, endRadius: g.size.height * 0.45)
                     RadialGradient(colors: [Color(red: 0.08, green: 0.66, blue: 0.8).opacity(0.42), .clear], center: .init(x: 0.05, y: 0.6), startRadius: 0, endRadius: g.size.height * 0.45)

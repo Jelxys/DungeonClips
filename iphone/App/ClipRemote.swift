@@ -21,7 +21,7 @@ struct Home: View {
     var body: some View {
         let look = Look.of(key)
         ZStack {
-            Behind(look: look)
+            Behind(look: look, words: pc == nil || scanning)
             if let pc, !scanning {
                 Remote(pc: pc, once: once, line: $line).id(turn).ignoresSafeArea().opacity(line == .on ? 1 : 0)
                 if line != .on { Waiting(line: line, scan: { line = .scan }) }

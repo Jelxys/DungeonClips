@@ -73,7 +73,7 @@ Do this when The DM isn't live, with OBS open.
 6. Connect the phone. There are three ways, and they can use more than one:
    - **The Android app of The DM.** In the app: **Home**, **Disconnect / forget PC**. On the PC: **App** above the code, scan it with the camera of the phone, copy the text, and paste it in the app. **Pair**.
    - **The browser of any phone.** **Browser** above the code, and scan it. This one also has Sound, Streamer.bot actions and the looks. The phone warns one time, because the PC made its own certificate.
-   - **An iPhone**, with the app Clip Remote: https://github.com/Jelxys/DungeonClips/tree/main/iphone
+   - **An iPhone:** use the browser way, in Safari. Nobody tried it on a real iPhone yet, so tell Jelxys how it goes. There is a real iPhone app too, Clip Remote, but there is no download of it yet. This page says when there is: https://github.com/Jelxys/DungeonClips/tree/main/iphone
 7. Do the test in step 7 before the next stream.
 
 If Stream Remote is still open, DungeonClips says that another program uses the port. Close that one, and it goes on by itself after a few seconds.
@@ -124,7 +124,7 @@ A body with a word too many or too few gives 400, just like in Stream Remote. 40
 
 In the source of the app, `RemoteApi.request()` only lets the six old paths through, so add the two new ones there first. Raise `versionCode`, and sign it with the same key as before, or Android wants the old one off first. The key stays with The DM.
 
-**Do they want to keep their own Windows part?** That's fine. Then leave **Phone remote** in DungeonClips off. Everything else in DungeonClips works without it. The browser page and the iPhone app need DungeonClips, because their page comes from there.
+**Do they want to keep their own Windows part?** That's fine. Then leave **Phone remote** in DungeonClips off. Everything else in DungeonClips works without it. The browser page needs DungeonClips, because the page comes from there.
 
 ## 6. Alerts, music and the chat bot
 
