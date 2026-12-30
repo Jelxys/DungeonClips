@@ -338,7 +338,7 @@ class Answer(http.server.BaseHTTPRequestHandler):
             with open(os.path.join(store.HERE, 'JelxClips.ico'), 'rb') as f:
                 return self.give(200, f.read(), 'image/x-icon')
         if self.path in ('/clouds.jpg', '/dungeon.jpg'):   # behind the looks Nebula clouds and Misty valley
-            with open(os.path.join(store.HERE, 'parts', self.path[1:]), 'rb') as f:
+            with contextlib.suppress(FileNotFoundError), open(os.path.join(store.HERE, 'parts', self.path[1:]), 'rb') as f:   # not every version has both
                 return self.give(200, f.read(), 'image/jpeg')
         if self.path != '/api/status':
             return self.no(404, "That isn't here.")
