@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>JelxClips remote</title>
+<script>const ROOT = document.documentElement, PCS = ROOT.dataset.theme; try { ROOT.dataset.theme = localStorage.look || PCS; } catch { /* a private tab */ }</script>
 <style>
 /*looks*/
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -40,12 +41,29 @@ nav button{flex:1;min-width:0;min-height:52px;padding:4px;font-size:14px}
 #say{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:3;background:var(--field);border:1px solid var(--bad);border-radius:12px;padding:12px 14px;max-width:720px;margin:auto}
 #say[hidden],nav[hidden],header[hidden]{display:none}
 .big{width:100%;margin-top:14px}
+.top{display:flex;align-items:center;gap:10px}.top>div{flex:1;min-width:0}.top .live{float:none;margin:0;flex:none}
+#look{flex:none;width:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center}
+#looks{position:fixed;inset:auto 0 0;z-index:4;max-height:80vh;overflow:auto;background:var(--paper);border-top:1px solid var(--trim);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px #000a}#looks[hidden]{display:none}
+#looks button{display:flex;align-items:center;gap:12px;width:100%;margin-top:8px;text-align:left}#looks i{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid #fff5}
+/* Nebbi's two looks, and the one of the valley. The other looks are only colors */
+body::before{content:"";position:fixed;inset:0;z-index:-1}
+[data-theme=clouds] body,[data-theme=nebbi] body,[data-theme=dungeon] body{background:none}
+[data-theme=clouds] body::before{background:#1b2280 url(/clouds.jpg) 50% 100%/cover}
+[data-theme=nebbi] body::before{background:radial-gradient(1.5px 1.5px at 12% 18%,#fff,#fff0),radial-gradient(1px 1px at 78% 9%,#fff,#fff0),radial-gradient(1.5px 1.5px at 64% 31%,#bfe9ff,#fff0),radial-gradient(1px 1px at 33% 44%,#fff,#fff0),radial-gradient(1.5px 1.5px at 88% 57%,#fff,#fff0),radial-gradient(1px 1px at 19% 71%,#bfe9ff,#fff0),radial-gradient(1.5px 1.5px at 52% 83%,#fff,#fff0),radial-gradient(70% 42% at 88% 14%,#7a3cc48c,#7a3cc400),radial-gradient(80% 46% at 6% 58%,#14a8cd6b,#14a8cd00),radial-gradient(90% 40% at 70% 100%,#8b4fc473,#8b4fc400),#070a20}
+[data-theme=dungeon] body::before{background:#161b17 url(/dungeon.jpg) 50% 62%/cover}
+[data-theme=clouds] :is(header,nav){background:#151a50e0}[data-theme=nebbi] :is(header,nav){background:#0a0c1fe0}[data-theme=dungeon] :is(header,nav){background:#141914e6}
+[data-theme=clouds] :is(.tiles button,.song,.line):not(.on){background:#232a72d9}[data-theme=nebbi] :is(.tiles button,.song,.line):not(.on){background:#131b3bd9}[data-theme=dungeon] :is(.tiles button,.song,.line):not(.on){background:#242b23e0}
+[data-theme=clouds] :is(button,.song){border-radius:20px}[data-theme=clouds] :is(#look,.live){border-radius:50px}[data-theme=clouds] .tiles button{border-width:2px}[data-theme=clouds] .on{box-shadow:0 0 18px #9aa4ff80}
+[data-theme=nebbi] .on{background:linear-gradient(120deg,#14cdcd,#3f97ff);box-shadow:0 0 18px #14cdcd66}
+[data-theme=dungeon] :is(button,.song){border-radius:7px}[data-theme=dungeon] :is(#look,.live){border-radius:50px}[data-theme=dungeon] :is(h2,header b){font-family:"Palatino Linotype",Palatino,Georgia,serif}
+[data-theme] .live.on{background:#c8102e;box-shadow:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}button:active{transform:none}}
 </style>
-<header hidden><span class="live" id="live"></span><small id="what">On now</small><b id="scene"></b></header>
+<header hidden><div class="top"><div><small id="what">On now</small><b id="scene"></b></div><span class="live" id="live"></span><button id="look" aria-label="Change how it looks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0 0 20c1.700 0 2.400-1.100 2.400-2.200 0-1.500-1.100-1.800-1.100-3 0-1 .8-1.700 1.900-1.700H18a4 4 0 0 0 4-4.100C22 5.800 17.500 2 12 2zM6.500 13a1.600 1.600 0 1 1 0-3.200 1.600 1.600 0 0 1 0 3.200zm3-4.800a1.600 1.600 0 1 1 0-3.200 1.600 1.600 0 0 1 0 3.200zm5 0a1.600 1.600 0 1 1 0-3.200 1.600 1.600 0 0 1 0 3.200zm3.200 4.300a1.600 1.600 0 1 1 0-3.200 1.600 1.600 0 0 1 0 3.200z"/></svg></button></div></header>
 <main id="main"><p>One moment...</p></main>
 <div id="say" role="alert" hidden></div>
 <nav hidden></nav>
+<div id="looks" role="dialog" aria-label="How it looks" hidden></div>
 <script>
 const $ = s => document.querySelector(s), KEEP = 'remote', el = (t, c, words) => { const e = document.createElement(t); if (c) e.className = c; if (words !== undefined) e.textContent = words; return e; };
 const box = (() => { try { localStorage.setItem('x', '1'); localStorage.removeItem('x'); return localStorage; } catch { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => m[k] = v, removeItem: k => delete m[k] }; } })();   // a private tab forgets it again
@@ -93,6 +111,16 @@ async function look() {
   catch { if (me === turn && ++away > 1) { $('header').hidden = false; $('#live').hidden = true; $('#what').textContent = 'Not connected'; $('#scene').textContent = "Can't reach your PC"; drawn = ''; $('nav').hidden = true; $('#main').replaceChildren(el('p', '', 'Is JelxClips open on your PC, and is this phone on the same Wi-Fi? It connects again by itself.')); if (APP) { const b = el('button', 'big', 'Scan a new code'); b.onclick = () => APP.postMessage({ scan: 1 }); $('#main').append(b); } } }
   finally { looking--; }
 }
+const LOOKS = [['', 'Like my PC'], ['clouds', 'Nebula clouds, from Nebbi'], ['nebbi', 'Nebbi nebula'], ['jelx', 'Jelx purple'], ['dungeon', 'Misty valley'], ['bluemuted', 'Muted blue'], ['blue', 'Royal blue'], ['dark', 'Dark']];
+function paint(k) { ROOT.dataset.theme = k || PCS; if (k) box.setItem('look', k); else box.removeItem('look'); APP?.postMessage({ look: k || PCS, own: k, picked: true }); }
+APP?.postMessage({ look: ROOT.dataset.theme, own: box.getItem('look') || '' });   // the app around this page takes the same look
+$('#look').onclick = () => {   // every phone has its own look
+  const d = $('#looks'); if (!d.hidden) return d.hidden = true; const rules = [...document.styleSheets].flatMap(x => [...x.cssRules]), now = box.getItem('look') || '';
+  const color = (k, v) => { let c = ''; for (const r of rules) if (r.selectorText === ':root' || r.selectorText === ':root[data-theme="' + k + '"]' || r.selectorText === ':root[data-theme^="blue"]' && k.startsWith('blue')) c = r.style.getPropertyValue(v) || c; return c; };
+  d.replaceChildren(el('h2', '', 'How it looks on this phone'), ...LOOKS.map(([k, name]) => { const b = el('button', k === now ? 'on' : '', ''), i = el('i'); i.style.background = `linear-gradient(135deg, ${color(k || PCS, '--btn')} 50%, ${color(k || PCS, '--paper')} 50%)`; b.append(i, el('span', '', name)); if (k === now) b.setAttribute('aria-pressed', 'true'); b.onclick = () => { paint(k); d.hidden = true; }; return b; }));
+  d.hidden = false; d.querySelector('.on')?.focus({ preventScroll: true });
+};
+document.addEventListener('click', e => { if (!e.target.closest('#looks, #look')) $('#looks').hidden = true; }, true); document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#looks').hidden = true; });
 let awake = null;   // the screen stays on while this is open, when the phone allows it
 async function stay() { try { if (!document.hidden && !awake) { awake = await navigator.wakeLock?.request('screen'); awake?.addEventListener('release', () => awake = null); } } catch { /* it doesn't */ } }
 document.addEventListener('visibilitychange', () => { stay(); if (!document.hidden) look(); }); document.addEventListener('click', stay);

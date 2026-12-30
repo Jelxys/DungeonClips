@@ -337,6 +337,9 @@ class Answer(http.server.BaseHTTPRequestHandler):
         if self.path in ('/favicon.ico', '/icon.ico'):
             with open(os.path.join(store.HERE, 'JelxClips.ico'), 'rb') as f:
                 return self.give(200, f.read(), 'image/x-icon')
+        if self.path in ('/clouds.jpg', '/dungeon.jpg'):   # behind the looks Nebula clouds and Misty valley
+            with open(os.path.join(store.HERE, 'parts', self.path[1:]), 'rb') as f:
+                return self.give(200, f.read(), 'image/jpeg')
         if self.path != '/api/status':
             return self.no(404, "That isn't here.")
         self.give(200, status()) if self.who() else self.no(401, 'Pair again with your PC.')

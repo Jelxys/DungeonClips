@@ -2,6 +2,8 @@
 name: iPhone app
 on:
   workflow_dispatch:
+    inputs:
+      mac: {description: Which Mac, default: macos-26}
   push:
     branches: [iphone, main]
     paths: ['iphone/**', '.github/workflows/iphone.yml']
@@ -10,7 +12,7 @@ permissions:
 jobs:
   iphone:
     if: github.repository == 'Jelxys/DungeonClips'
-    runs-on: macos-26
+    runs-on: ${{ github.event.inputs.mac || 'macos-15' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7

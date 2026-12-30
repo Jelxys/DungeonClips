@@ -113,6 +113,46 @@ final class RemoteTests: XCTestCase {
         see("Be right back", 30)
     }
 
+    /// iOS says something when the icon changes.
+    func ok() {
+        for a in [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")] {
+            let b = a.alerts.buttons["OK"]
+            if b.waitForExistence(timeout: 6) { b.tap(); return }
+        }
+    }
+
+    func test4Looks() {
+        start()
+        app.buttons["Change how it looks"].tap()   // before there's a PC
+        app.buttons["Nebula clouds, from Nebbi"].tap()
+        ok()
+        sleep(1)
+        picture("10 Nebbi's clouds, connect")
+        connect(get("code"))
+        see("Be right back", 30)
+        picture("11 Nebbi's clouds")
+        button("Change how it looks").tap()   // and on the remote itself
+        see("Like my PC")
+        picture("12 looks")
+        button("Nebbi nebula").tap()
+        sleep(1)
+        picture("13 Nebbi nebula")
+        get("off")
+        see("Can't reach your PC", 30)
+        picture("14 Nebbi nebula, away")
+        get("on")
+        see("Be right back", 40)   // the page opens again, and it's still Nebbi's look
+        picture("15 Nebbi nebula again")
+        button("Change how it looks").tap()
+        button("Misty valley").tap()
+        ok()
+        sleep(1)
+        picture("16 Misty valley")
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        picture("17 home screen")
+    }
+
     func test3Sideways() {
         start()
         connect(get("code"))

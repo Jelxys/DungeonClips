@@ -51,6 +51,9 @@ struct Remote: UIViewRepresentable {
 
         func open() {
             strange = false
+            let own = UserDefaults.standard.string(forKey: "own") ?? "", c = web?.configuration.userContentController   // the page starts in the look that you picked. Only names from the list ever get in there
+            c?.removeAllUserScripts()
+            c?.addUserScript(WKUserScript(source: "try { '\(own)' ? localStorage.setItem('look', '\(own)') : localStorage.removeItem('look') } catch { }", injectionTime: .atDocumentStart, forMainFrameOnly: true))
             var u = URLComponents(url: my.pc.address, resolvingAgainstBaseURL: false)!
             u.fragment = once   // this part stays on the phone. The page sends it when it pairs
             web?.load(URLRequest(url: u.url!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8))
@@ -99,6 +102,10 @@ struct Remote: UIViewRepresentable {
         func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
             guard m.frameInfo.isMainFrame, let d = m.body as? [String: Any] else { return }
             if d["tap"] != nil { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+            if let look = d["look"] as? String {
+                Look.keep(look, own: d["own"] as? String ?? "")
+                if d["picked"] != nil { Look.sign() }
+            }
             if d["scan"] != nil { say(.scan) }
             if let why = d["lost"] as? String { say(.lost(why)) }
         }
