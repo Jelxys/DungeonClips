@@ -59,7 +59,11 @@ This is a version for one streamer, The DM (twitch.tv/the_dungeon_master_). Nebb
 | `parts/streamerbot.py` | Streamer.bot: starts its actions from a reward or an alert, and reads which ones it starts by itself. It never changes anything in Streamer.bot |
 | `parts/phone.py` | The phone remote: an HTTPS server on your own network, off until you turn it on. Pairing, what each phone may do, and its own certificate. Its calls are the ones of The DM's Stream Remote, so his Android app works too: don't change those |
 | `parts/remote.html` | The page on the phone. `phone.py` puts the colors from `page.html` in |
+| `parts/kit.py` | What the phone gets besides OBS: music, avatar, weather, chat and alerts. Same calls as Stream Remote 1.1, `/api/toolkit/...`: don't change those. In VTube Studio it only takes off expressions that a phone put on |
 | `parts/qr.py` | Makes the QR codes |
+| `parts/deck.py`, `parts/deck.html`, `Music for OBS.html` | The Music tab: the songs, what each one needs, whose turn it is, and the page that plays. Only one page makes sound, and OBS goes first |
+| `parts/stage.py`, `parts/weather.html`, `parts/puppet.html`, `Weather for OBS.html`, `Picture avatar for OBS.html` | The Overlays tab: the weather, and the avatar of pictures. It has nothing to do with VTube Studio, and never talks to it |
+| `parts/stage.js` | The windows of the Music and Overlays tabs. It loads after `page.html` |
 | `tools/left bar in folders.py` | Puts the bar on the left in folders, in any version of `page.html`. Done here already. A new button goes in one of the folders in `#rail` |
 | `iphone/` | Clip Remote, the iPhone app around that page. GitHub's Mac builds and tests it, see its README |
 | `parts/studio.py` | The Studio: remote control for the real OBS, over its own WebSocket server. It only connects while the tab is open. The password stays in OBS's file, and never goes to the page or a log |
@@ -82,7 +86,7 @@ This is a version for one streamer, The DM (twitch.tv/the_dungeon_master_). Nebb
 | `tools/make_setup.py`, `tools/setup.cs` | Make the setup exe |
 | `tools/make_edition.py`, `editions/` | Make a version for one other streamer, with their name, look, channel and papers: a setup exe, or an update in their own repo |
 
-`saves/` (settings, Buffer key, voices), `clips/`, `emotes/`, `sounds/`, `quotes/`, `rewards/`, `logos/` and `films/` belong to the streamer. Don't change or share them. `saves/buffer.key`, `saves/twitch.key`, `saves/google.key` and `saves/avatar.key` are secrets, so never open them.
+`saves/` (settings, Buffer key, voices), `clips/`, `emotes/`, `sounds/`, `quotes/`, `rewards/`, `logos/`, `avatars/` and `films/` belong to the streamer. Don't change or share them. `saves/buffer.key`, `saves/twitch.key`, `saves/google.key` and `saves/avatar.key` are secrets, so never open them.
 
 ## Easy things to change
 

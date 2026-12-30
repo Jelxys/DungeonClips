@@ -1,0 +1,58 @@
+<!doctype html><!-- An avatar made of your own pictures. OBS shows this page, and so does the preview in DungeonClips. stage.py says what it does. -->
+<html lang="en"><head><meta charset="utf-8"><title>Avatar</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:transparent}
+#room{position:absolute;inset:0;perspective:1400px;display:grid;place-items:end center}
+#turn,#body,#act,#hop{position:relative;width:100%;height:100%;transform-origin:50% 100%}
+#turn{transition:transform .45s cubic-bezier(.3,1.3,.5,1)}
+.left #turn{transform:rotateY(-24deg) translateX(-3%)}.right #turn{transform:rotateY(24deg) translateX(3%)}.up #turn{transform:rotateX(9deg) translateY(-2%)}.down #turn{transform:rotateX(-11deg) translateY(2%) scaleY(.98)}
+#mood{position:relative;width:100%;height:100%;transform-origin:50% 100%;transition:transform .6s cubic-bezier(.3,1.2,.5,1),filter .6s}
+#body{animation:breathe 3.6s ease-in-out infinite}
+.happy #mood{transform:rotate(1.5deg) scale(1.01)}.happy #body{animation:bouncy 1.1s ease-in-out infinite}
+.sad #mood{transform:rotate(-4deg) translateY(4%) scale(.97);filter:saturate(.65) brightness(.92)}.sad #body{animation-duration:5.5s}
+.angry #mood{transform:scale(1.04);filter:saturate(1.25) contrast(1.06)}.angry #body{animation:tremble .13s linear infinite}
+.surprised #mood{transform:translateY(-3%) scale(1.03,1.06)}
+.focused #mood{transform:perspective(900px) rotateX(-5deg) scale(1.05)}.focused #body{animation-duration:4.6s}
+.worried #mood{transform:rotate(3deg) scale(.985)}.worried #body{animation:fidget 1.9s ease-in-out infinite}
+.sleepy #mood{transform:rotate(-3deg) translateY(3%);filter:brightness(.86)}.sleepy #body{animation:doze 5s ease-in-out infinite}
+.smug #mood{transform:rotate(4deg) translateX(1%)}
+#hop{transition:transform .09s ease-out}
+#hop img{position:absolute;left:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;visibility:hidden}#hop img.on{visibility:visible}
+#act.nod{animation:nod 1.5s ease-in-out}#act.shake{animation:shake 1.6s ease-in-out}#act.wave{animation:wave 2s ease-in-out}#act.lookup{animation:lookup 2.2s ease-in-out}#act.shiver{animation:tremble .09s linear 20}#act.bow{animation:bow 2.2s ease-in-out}#act.cheer{animation:cheer 2s ease-in-out}#act.think{animation:think 2.4s ease-in-out}#act.laugh{animation:laugh .22s ease-in-out 9 alternate}#act.sigh{animation:sigh 2.4s ease-in-out}
+@keyframes breathe{50%{transform:scale(1.004,1.014)}}@keyframes bouncy{50%{transform:translateY(-1.6%) scale(.996,1.012)}}@keyframes tremble{25%{transform:translate(.35%,-.2%)}75%{transform:translate(-.35%,.2%)}}@keyframes fidget{30%{transform:translateX(.7%) rotate(.6deg)}70%{transform:translateX(-.7%) rotate(-.6deg)}}@keyframes doze{50%{transform:rotate(-2.4deg) translateY(1.6%)}}
+@keyframes nod{20%,60%{transform:rotateX(-14deg) translateY(2.4%)}40%,80%{transform:none}}@keyframes shake{15%,55%{transform:rotateY(-26deg)}35%,75%{transform:rotateY(26deg)}}@keyframes wave{15%,45%,75%{transform:rotate(7deg) translateY(-1%)}30%,60%{transform:rotate(-5deg) translateY(-1%)}}@keyframes lookup{25%,75%{transform:rotateX(13deg) translateY(-3%)}}
+@keyframes bow{35%,60%{transform:perspective(900px) rotateX(-38deg) translateY(4%)}}@keyframes cheer{12%,36%,60%{transform:translateY(-10%) scale(.98,1.05)}24%,48%,72%{transform:translateY(0) scale(1.05,.94)}84%{transform:translateY(-3%)}}@keyframes think{25%,75%{transform:rotate(-7deg) translateY(-1%)}50%{transform:rotate(-8.500deg) translateY(0)}}@keyframes laugh{to{transform:translateY(-1.8%) rotate(1.5deg)}}@keyframes sigh{30%{transform:scale(1.015,1.035)}65%,80%{transform:translateY(2.500%) scale(1.02,.955)}}
+#sign{position:absolute;right:9%;top:5%;width:19%;aspect-ratio:1;filter:drop-shadow(0 3px 4px #0008)}#sign svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#sign .pop{animation:pop .5s cubic-bezier(.2,1.7,.4,1) both,beat 1.4s .5s ease-in-out infinite;transform-origin:50% 60%}#sign .fall{animation:fall 2.2s ease-in infinite}#sign .z{animation:zed 3s ease-out infinite;opacity:0}#sign .z:nth-child(2){animation-delay:1s}#sign .z:nth-child(3){animation-delay:2s}#sign .tw{animation:tw 1.3s ease-in-out infinite alternate;transform-origin:center;transform-box:fill-box}#sign .tw:nth-child(2){animation-delay:-.7s}
+@keyframes pop{from{transform:scale(0)}}@keyframes beat{50%{transform:scale(1.1)}}@keyframes fall{0%{transform:translateY(-10%);opacity:0}20%{opacity:1}100%{transform:translateY(75%);opacity:0}}@keyframes zed{0%{transform:translate(-20%,60%) scale(.5);opacity:0}25%{opacity:1}100%{transform:translate(35%,-45%) scale(1.15);opacity:0}}@keyframes tw{from{transform:scale(.55);opacity:.5}}
+#say{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;font:600 26px/1.4 "Segoe UI",sans-serif;color:#dfe6ffcc}#say:empty{display:none}
+</style></head><body><div id="room"><div id="turn"><div id="mood"><div id="body"><div id="act"><div id="hop"></div></div></div></div></div><div id="sign"></div></div><div id="say"></div>
+<script>
+const $ = i => document.getElementById(i), who = new URLSearchParams(location.search).get('who') === 'obs' ? 'obs' : 'here', img = {};
+let st = null, loud = 0, blink = false, drawn = '', moved = -1;
+const S = (d, more = '') => `<svg viewBox="0 0 100 100">${d}${more}</svg>`, ink = 'stroke="#15101f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
+const DROP = 'M50 12C62 34 72 46 72 62a22 22 0 0 1-44 0C28 46 38 34 50 12z', GLINT = (x, y, r) => `M${x} ${y - r}Q${x + r * .16} ${y - r * .16} ${x + r} ${y}Q${x + r * .16} ${y + r * .16} ${x} ${y + r}Q${x - r * .16} ${y + r * .16} ${x - r} ${y}Q${x - r * .16} ${y - r * .16} ${x} ${y - r}Z`;
+const SIGN = {
+  happy: S(`<path class="tw" d="${GLINT(38, 58, 34)}" fill="#ffd95a" ${ink}/><path class="tw" d="${GLINT(78, 26, 20)}" fill="#fff" ${ink}/>`),
+  sad: S(`<path class="fall" d="${DROP}" fill="#7cc7ff" ${ink}/>`), worried: S(`<g class="pop"><path d="${DROP}" fill="#a9dcff" ${ink}/></g>`),
+  angry: S(`<g class="pop" fill="none" stroke="#15101f" stroke-width="19" stroke-linecap="round"><path d="M16 40Q40 42 40 16M84 40Q60 42 60 16M16 60Q40 58 40 84M84 60Q60 58 60 84"/><path stroke="#ff3b4e" stroke-width="10" d="M16 40Q40 42 40 16M84 40Q60 42 60 16M16 60Q40 58 40 84M84 60Q60 58 60 84"/></g>`),
+  surprised: S(`<g class="pop"><path d="M38 8h24l-5 54H43z" fill="#ffd95a" ${ink}/><circle cx="50" cy="82" r="11" fill="#ffd95a" ${ink}/></g>`),
+  sleepy: ['', '', ''].map(() => `<svg class="z" viewBox="0 0 100 100"><path d="M24 24h48L28 76h48" fill="none" stroke="#15101f" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/><path d="M24 24h48L28 76h48" fill="none" stroke="#fff" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/></svg>`).join(''),
+  smug: S(`<path class="tw" d="${GLINT(50, 50, 40)}" fill="#fff" ${ink}/>`) };
+function face() {   // which of the four pictures. One that you don't have falls back on the one that comes closest
+  const talk = loud > 0, order = talk && blink ? ['both', 'talk', 'blink', 'idle'] : talk ? ['talk', 'idle'] : blink ? ['blink', 'idle'] : ['idle', 'talk'], on = order.find(k => img[k]);
+  for (const k in img) img[k].classList.toggle('on', k === on); $('hop').style.transform = talk ? `translateY(${-[0, .7, 1.500, 2.600][loud]}%) scale(${1 - loud * .002},${1 + loud * .006})` : '';
+}
+function show(s) {
+  const first = !st; st = s; const k = JSON.stringify([s.wear, s.pics]);
+  if (k !== drawn) { drawn = k; for (const x in img) { img[x].remove(); delete img[x]; } for (const [x, v] of Object.entries(s.pics)) { const i = new Image(); i.alt = ''; i.src = `/onstream/puppet/${s.wear}/${x}?${v}`; img[x] = i; $('hop').append(i); } $('say').textContent = who === 'here' && !Object.keys(s.pics).length ? 'Add a picture, and it comes alive here' : ''; }
+  const was = $('room').className; $('room').className = `${s.mood} ${s.look}`; const has = Object.keys(s.pics).length; if (!was.startsWith(s.mood + ' ') || !has) $('sign').innerHTML = has && SIGN[s.mood] || '';
+  if (s.m !== moved) { moved = s.m; if (!first && s.move) { const a = $('act'); a.className = ''; void a.offsetWidth; a.className = s.move; } } face();
+}
+$('act').onanimationend = e => { if (e.target === $('act')) $('act').className = ''; };
+(function next() { setTimeout(() => { blink = true; face(); setTimeout(() => { blink = false; face(); next(); }, st?.mood === 'sleepy' ? 420 : 130); }, (st?.mood === 'sleepy' ? 1600 : 2400) + Math.random() * 3400); })();
+(function listen() {
+  const l = new EventSource(`/onstream/puppet/live?who=${who}`); l.onmessage = e => show(JSON.parse(e.data)); l.addEventListener('l', e => { loud = +e.data; if (st) face(); });
+  l.onerror = () => { l.close(); loud = 0; if (st) face(); setTimeout(listen, 3000); };   // DungeonClips is closed right now
+})();
+</script></body></html>

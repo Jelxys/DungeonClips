@@ -122,7 +122,8 @@ The **Rewards** tab plays sounds, pictures and words for Twitch channel points, 
 - **Voices**: reads chat messages in clips out loud. Windows voices work right away. **AI voices** are 7 to 11 GB, fast with an NVIDIA card and slow without one, and they can go on another drive. A voice may only be copied when that person said yes.
 - **Live chat**: chat on top of the game, and viewers can't see it. The game has to run borderless.
 - **Studio**: controls OBS from the program. **Go live** there is real, so don't press it as a test.
-- **Phone remote**, in the Studio: change scenes, play music, and turn effects on and off from a phone. It works with Stream Remote, the Android app of The DM. How to move everything over is in `BRING YOUR OWN SETUP.md`.
+- **Music** and **Overlays**, under **Stream**: songs from a folder of their own with the credits on stream, weather over the stream, and an avatar of pictures. **Put it in OBS** adds each one to the scene that's on. There's no download, and no music in it.
+- **Phone remote**, in the Studio: change scenes, play music, start the weather, move the avatar, and read chat and alerts from a phone. It works with Stream Remote, the Android app of The DM, 1.0 and 1.1. How to move everything over is in `BRING YOUR OWN SETUP.md`.
 
 ## 8. Let an AI use it as a tool
 

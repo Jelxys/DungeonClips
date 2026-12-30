@@ -1,0 +1,76 @@
+<!doctype html><!-- Weather over the whole stream. OBS shows this page. It only draws while there is some, and the rest of the time it does nothing. stage.py says when. -->
+<html lang="en"><head><meta charset="utf-8"><title>Weather</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}canvas{position:absolute;inset:0;width:100%;height:100%;display:none}</style></head><body><canvas id="c"></canvas>
+<script>
+const c = document.getElementById('c'), x = c.getContext('2d'), who = new URLSearchParams(location.search).get('who') === 'obs' ? 'obs' : 'here', wait = s => new Promise(f => setTimeout(f, s * 1000)), R = Math.random, TAU = Math.PI * 2;
+let W = 1280, H = 720, P = [], is = null, full = .7, up = 0, end = 0, last = 0, running = 0, bolt = { at: 0, on: 0, way: [] };
+const pics = {}; function pic(name, w, h, draw) { if (!pics[name]) { const k = document.createElement('canvas'); k.width = w; k.height = h; draw(k.getContext('2d'), w, h); pics[name] = k; } return pics[name]; }   // every flake and spark gets drawn one time, and after that it's only a stamp
+const glow = (name, ...stops) => pic(name, 64, 64, (g, w) => { const f = g.createRadialGradient(32, 32, 0, 32, 32, 32); stops.forEach(([a, k]) => f.addColorStop(a, k)); g.fillStyle = f; g.fillRect(0, 0, w, w); });
+const flake = () => glow('flake', [0, '#fff'], [.35, '#ffffffe6'], [.7, '#e8f3ff55'], [1, '#e8f3ff00']);
+const star6 = () => pic('six', 64, 64, g => { g.translate(32, 32); g.strokeStyle = '#fff'; g.lineWidth = 4; g.lineCap = 'round'; g.shadowColor = '#9cc8ff'; g.shadowBlur = 5; for (let i = 0; i < 6; i++) { g.rotate(TAU / 6); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -26); g.moveTo(-7, -20); g.lineTo(0, -13); g.lineTo(7, -20); g.stroke(); } });
+const flame = hot => glow('flame' + hot, [0, hot ? '#fff3b0d9' : '#ffd27ab3'], [.3, hot ? '#ffb23dad' : '#ff8a2a94'], [.65, '#f0431a4d'], [1, '#a0140000']);
+const spark = () => glow('spark', [0, '#fffbe0'], [.25, '#ffc24d'], [.55, '#ff6a1a66'], [1, '#ff3a0000']);
+const smoke = () => glow('smoke', [0, '#1a141566'], [.6, '#1a14152e'], [1, '#1a141500']);
+const twinkle = () => pic('twinkle', 64, 64, g => { g.translate(32, 32); g.fillStyle = '#fff'; g.shadowColor = '#bfa8ff'; g.shadowBlur = 9; g.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 4 : 27, a = i * TAU / 8; g.lineTo(Math.sin(a) * r, -Math.cos(a) * r); } g.fill(); });
+const n = k => Math.round(k * full * Math.min(1.6, W * H / (1280 * 720)));   // how many, for this size and for what you picked
+const make = {
+  snow: () => many(n(170), () => { const z = .35 + R() ** 1.7; return { x: R() * W, y: R() * H, z, v: 38 + 62 * z, s: R() * TAU, r: R() * TAU, six: z > .95 }; }),
+  blizzard: () => many(n(420), () => { const z = .35 + R() ** 1.4; return { x: R() * W, y: R() * H, z, v: 190 + 210 * z, s: R() * TAU, r: 0 }; }),
+  rain: () => many(n(260), () => { const z = .4 + R() * .75; return { x: R() * W * 1.2, y: R() * H, z, v: 900 + 620 * z }; }),
+  thunder: () => many(n(380), () => { const z = .4 + R() * .8; return { x: R() * W * 1.3, y: R() * H, z, v: 1150 + 720 * z }; }),
+  fire: () => [...many(n(95), () => fire({}, 1, true)), ...many(n(34), () => ember({}, true))],
+  wildfire: () => [...many(n(24), () => smog({}, true)), ...many(n(150), () => fire({}, 1.55, true)), ...many(n(95), () => ember({}, true))],
+  stars: () => [...many(n(95), () => ({ x: R() * W, y: R() * H, z: .25 + R() ** 2 * .9, s: R() * TAU, v: .6 + R() * 1.6 })), { shoot: 1 + R() * 3 }],
+  aurora: () => [...[0, 1, 2].map(i => ({ band: i, s: R() * 90 })), ...many(n(40), () => ({ x: R() * W, y: R() * H * .55, z: .2 + R() * .35, s: R() * TAU, v: .5 + R() }))],
+  confetti: () => many(n(190), () => paper({}, true)) };
+const many = (k, f) => Array.from({ length: Math.max(1, k) }, f), COLORS = ['#a344ff', '#ffffff', '#ff4f9a', '#ffd23f', '#35d6ff', '#4dff9e'];
+function fire(p, big, any) { const s = big * H; return Object.assign(p, { t: any ? R() : 0, kind: 'f', x: R() * W, y0: H + s * .03, z: s * (.05 + R() * .085), up: s * (.10 + R() * .2), life: .7 + R() * .75, s: R() * TAU, hot: R() < .5, big }); }
+function ember(p, any) { return Object.assign(p, { kind: 'e', t: any ? R() : 0, x: R() * W, life: 1.6 + R() * 2.6, up: H * (.35 + R() * .6), z: 4 + R() * 9, s: R() * TAU }); }
+function smog(p, any) { return Object.assign(p, { kind: 's', t: any ? R() : 0, x: R() * W, life: 4 + R() * 4, up: H * (.45 + R() * .4), z: H * (.18 + R() * .2), s: R() * TAU }); }
+function paper(p, any) { return Object.assign(p, { x: R() * W, y: any ? R() * -H * 1.1 : -20 - R() * 60, v: 95 + R() * 130, s: R() * TAU, w: 7 + R() * 7, h: 10 + R() * 9, r: R() * TAU, k: COLORS[R() * COLORS.length | 0], spin: 2 + R() * 5 }); }
+const stamp = (i, a, b, z, k) => { if (k > .01) { x.globalAlpha = k; x.drawImage(i, a - z / 2, b - z / 2, z, z); } };
+function drops(dt, lean, color, k) {
+  x.lineCap = 'round'; x.strokeStyle = color; for (const row of [0, 1]) { x.globalAlpha = k * (row ? .62 : .3); x.lineWidth = (row ? 2.2 : 1.3) * H / 720; x.beginPath(); for (const p of P) { if (p.z > .75 != row) continue; p.y += p.v * dt * H / 720; p.x -= p.v * lean * dt * H / 720; if (p.y > H + 40) { p.y = -40 - R() * 60; p.x = R() * W * (1 + lean * 1.2); } const l = p.v * .021 * H / 720; x.moveTo(p.x, p.y); x.lineTo(p.x + l * lean, p.y - l); } x.stroke(); }
+}
+function flakes(t, dt, wind, k) {
+  for (const p of P) { p.y += p.v * dt * H / 720; p.x += (wind * p.z + Math.sin(t * .9 + p.s) * 16) * dt * H / 720; if (p.y > H + 20) { p.y = -20; p.x = R() * W; } if (p.x > W + 25) p.x = -20; if (p.x < -25) p.x = W + 20; const z = (p.six ? 25 : 4 + 13 * p.z) * H / 720; if (p.six) { x.save(); x.translate(p.x, p.y); x.rotate(p.r += dt * .5); stamp(star6(), 0, 0, z, k * .9); x.restore(); } else stamp(flake(), p.x, p.y, z, k * Math.min(1, .35 + p.z * .6)); }
+}
+function burn(t, dt, k) {
+  x.globalCompositeOperation = 'source-over'; for (const p of P) if (p.kind === 's') { p.t += dt / p.life; if (p.t > 1) smog(p); stamp(smoke(), p.x + Math.sin(p.s + p.t * 3) * 40, H - p.up * p.t, p.z * (1 + p.t), k * Math.sin(p.t * Math.PI)); }
+  x.globalCompositeOperation = 'lighter'; for (const p of P) {
+    if (p.kind === 'f') { p.t += dt / p.life; if (p.t > 1) fire(p, p.big); stamp(flame(p.hot), p.x + Math.sin(t * 5 + p.s) * p.z * .13 * p.t, p.y0 - p.up * p.t, p.z * (1.9 - 1.35 * p.t), k * Math.min(1, p.t * 6) * (1 - p.t) ** .8 * .8); }
+    if (p.kind === 'e') { p.t += dt / p.life; if (p.t > 1) ember(p); stamp(spark(), p.x + Math.sin(t * 2.2 + p.s) * 26, H - p.up * p.t, p.z * H / 720, k * (1 - p.t) * (.65 + .35 * Math.sin(t * 17 + p.s))); }
+  } x.globalCompositeOperation = 'source-over';
+}
+function sky(t, dt, k) {
+  for (const p of P) if (p.shoot === undefined && p.band === undefined) stamp(twinkle(), p.x, p.y, (8 + 26 * p.z) * H / 720, k * (.25 + .75 * Math.max(0, Math.sin(t * p.v + p.s)) ** 2));
+  const s = P.find(p => p.shoot !== undefined); if (!s) return; s.shoot -= dt; if (s.shoot < 0) { s.shoot = 2.500 + R() * 4; s.x = W * (.15 + R() * .8); s.y = H * R() * .4; s.t = 0; } if (s.t === undefined || s.t > 1) return;
+  s.t += dt / .75; const d = H * .62 * s.t, a = s.x - d, b = s.y + d * .5, l = H * .17, g = x.createLinearGradient(a, b, a + l, b - l * .5); g.addColorStop(0, '#fff'); g.addColorStop(1, '#bfa8ff00'); x.globalAlpha = k * Math.sin(Math.min(1, s.t) * Math.PI); x.strokeStyle = g; x.lineWidth = 3 * H / 720; x.lineCap = 'round'; x.beginPath(); x.moveTo(a, b); x.lineTo(a + l, b - l * .5); x.stroke();
+}
+const AUR = [['#3dffb0', '#19c8a0'], ['#7a6bff', '#38b6ff'], ['#c04dff', '#5effc3']];
+function aurora(t, k) {
+  x.globalCompositeOperation = 'lighter'; const step = Math.max(9, W / 130); for (const p of P) { if (p.band === undefined) continue; const [a, b] = AUR[p.band], strip = pic('aur' + p.band, 4, 256, (g, w, h) => { const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, b + '00'); f.addColorStop(.42, b + '70'); f.addColorStop(.86, a + 'e0'); f.addColorStop(1, a + '00'); g.fillStyle = f; g.fillRect(0, 0, w, h); });
+    for (let q = -step; q < W + step; q += step) { const u = q / W * 6 + p.s + p.band * 1.7, y = H * (.30 + p.band * .055) + Math.sin(u + t * .22) * H * .06 + Math.sin(u * 2.3 - t * .31) * H * .035, tall = H * (.27 + .09 * Math.sin(u * 1.7 + t * .4)); x.globalAlpha = k * (.25 + .24 * (.5 + .5 * Math.sin(u * 5.1 + t * .9)) + .1 * Math.sin(u * 1.1 - t * .5)); x.drawImage(strip, q, y - tall, step + 1, tall); } } x.globalCompositeOperation = 'source-over';
+}
+function thunder(t, dt, k) {
+  drops(dt, .28, '#cfe2ff', k); bolt.at -= dt; if (bolt.at < 0) { bolt.at = 3.2 + R() * 4.5; bolt.on = 1; let a = W * (.12 + R() * .76), b = -10; bolt.way = [[a, b]]; while (b < H * (.55 + R() * .2)) { a += (R() - .5) * H * .13; b += H * (.04 + R() * .05); bolt.way.push([a, b]); } bolt.arm = bolt.way.length > 5 ? (() => { const [p, q] = bolt.way[3 + (R() * 2 | 0)], s = R() < .5 ? -1 : 1; return [[p, q], [p + s * H * .07, q + H * .06], [p + s * H * .1, q + H * .14]]; })() : []; }
+  if (bolt.on <= 0) return; bolt.on -= dt / .42; const f = Math.max(0, bolt.on); x.globalAlpha = k * f * .16; x.fillStyle = '#dfe9ff'; x.fillRect(0, 0, W, H);   // a soft light, and never faster than once in three seconds. Hard flashes make some people ill
+  for (const [w, s, a] of [[13, '#8fb4ff', .35], [4.5, '#fff', 1]]) for (const way of [bolt.way, bolt.arm]) { x.globalAlpha = k * f * a; x.strokeStyle = s; x.lineWidth = w * H / 720 * (way === bolt.arm ? .6 : 1); x.lineJoin = x.lineCap = 'round'; x.beginPath(); way.forEach(([p, q]) => x.lineTo(p, q)); x.stroke(); }
+}
+function party(t, dt, k, left) { for (const p of P) { p.y += p.v * dt * H / 720; p.x += Math.sin(t * 1.7 + p.s) * 34 * dt; if (p.y > H + 25 && left > 3) paper(p); const s = H / 720; x.save(); x.translate(p.x, p.y); x.rotate(p.r + Math.sin(t * 1.3 + p.s) * .7); x.scale(s, s * Math.cos(t * p.spin + p.s)); x.globalAlpha = k; x.fillStyle = p.k; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.restore(); } }
+function draw(at) {
+  running = requestAnimationFrame(draw); if (at - last < 30) return;   // about 30 pictures a second is plenty, and it costs half as much
+  const t = at / 1000, dt = Math.min(.1, (at - last) / 1000), left = (end - at) / 1000; last = at; if (is && left <= 0) is = null; if (!is) { cancelAnimationFrame(running); running = 0; c.style.display = 'none'; c.width = c.height = 1; P = []; return; }
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } x.globalAlpha = 1; x.clearRect(0, 0, W, H); const k = Math.min(1, (at - up) / 1200, left / 1.2);
+  ({ snow: () => flakes(t, dt, 14, k), blizzard: () => { x.globalAlpha = k * .17; x.fillStyle = '#dcebff'; x.fillRect(0, 0, W, H); flakes(t, dt, 620 + Math.sin(t * .7) * 190, k); }, rain: () => drops(dt, .1, '#bcd6ff', k), thunder: () => thunder(t, dt, k), fire: () => burn(t, dt, k), wildfire: () => burn(t, dt, k), stars: () => sky(t, dt, k), aurora: () => { aurora(t, k); sky(t, dt, k * .7); }, confetti: () => party(t, dt, k, left) })[is.id]();
+}
+function size() { const k = Math.min(1, 1280 / innerWidth, 1280 / innerHeight) || 1; W = Math.max(2, Math.round(innerWidth * k)); H = Math.max(2, Math.round(innerHeight * k)); }   // it never draws bigger than 1280, and OBS makes it as big as it has to be
+function start(w) { const fresh = !is || is.n !== w.n; is = w; end = performance.now() + w.left * 1000; if (fresh) { size(); P = make[w.id](); bolt = { at: .8, on: 0, way: [], arm: [] }; up = performance.now() - Math.max(0, w.secs - w.left > 2 ? 1200 : 0); } c.style.display = 'block'; if (!running) { last = performance.now() - 33; running = requestAnimationFrame(draw); } }
+addEventListener('resize', () => { if (is) { size(); P = make[is.id](); } });
+(async function listen() {
+  let k = -1; for (; ;) {
+    try { const r = await fetch(`/onstream/weather/next?after=${k}&who=${who}`); if (!r.ok) throw 0; const s = await r.json(); k = s.n; if (s.full !== full && is) is.n = -1; full = s.full; if (s.is) start(s.is); else end = Math.min(end, performance.now() + 700); }
+    catch { k = -1; await wait(3); }   // DungeonClips is closed right now, and what's on just goes out by itself
+  }
+})();
+</script></body></html>

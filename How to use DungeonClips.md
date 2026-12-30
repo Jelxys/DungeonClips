@@ -86,7 +86,7 @@ Everything sits in four folders:
 
 - **Make**: Import, Edit, Mash, Video and Archive.
 - **Post**: Calendar and Later.
-- **Stream**: Studio, Live chat, Rewards and Suite.
+- **Stream**: Studio, Live chat, Rewards, Music, Overlays and Suite.
 - **My stuff**: Voices, People and My style.
 
 Click the name of a folder to close or open it. **Smaller bar**, at the bottom, leaves only the four folders, and a click on one shows what's in it. In a small window the bar gets small by itself, until you pick a size.
@@ -108,12 +108,12 @@ Click **Studio** in the bar on the left, under **Stream**. It's your own OBS, wi
 
 ## Your phone as a remote
 
-Change scenes, play and pause music, turn effects on and off, mute sounds and start Streamer.bot actions from your phone, also while you stream. It's off until you turn it on.
+Change scenes, play your music, make it snow, move your avatar, read your chat, turn effects on and off, mute sounds and start Streamer.bot actions from your phone, also while you stream. It's off until you turn it on.
 
-1. Open OBS, click **Studio**, and then **Phone remote**. Turn the switch on.
+1. Click **Studio**, and then **Phone remote**. Turn the switch on.
 2. The first time, Windows can ask if **Python** may use your network. That's DungeonClips. Tick **Private networks** and press **Allow access**.
 3. Put your phone on the same Wi-Fi as your PC, and scan the code with its camera. Your phone warns you one time, because your PC made its own certificate. On Android, tap **Advanced** and then **Proceed**. On iPhone, tap **Show Details** and then **visit this website**.
-4. On the right, tick what your phone may do. The first time, all your scenes are ticked, and nothing else.
+4. On the right, tick what your phone may do. The first time, all your scenes are ticked, and nothing else. For those, OBS has to be open. **My music**, **Weather over my stream**, **My avatar**, **Read my chat** and **See my newest alerts** work without it.
 
 There are two ways to open it on your phone:
 
@@ -128,8 +128,36 @@ Good to know:
 - When you rename something in OBS, tick it again.
 - The palette at the top changes how it looks on that phone: **Nebula clouds** and **Nebbi nebula** in Nebbi's style, Jelx purple, Misty valley, and the blue and dark ones. **Like my PC** takes the look of DungeonClips. In the iPhone app, the icon changes with it.
 - It only works at home, on a network that Windows calls **Private**. Nothing goes over the internet.
+- **My avatar** moves your model in VTube Studio when that's connected, or else your avatar of pictures. In VTube Studio, a mood is one of your expressions. The phone only takes off what the phone put on, so your glasses stay on, and so does what a viewer just redeemed.
+- **Read my chat** is only for reading. Your phone can't write in it, and messages that a moderator took away are gone there too.
 - **coming up** on a scene means that the transition is playing.
 - It doesn't use your graphics card, and next to nothing of your processor.
+
+## Music for your stream
+
+Click **Music** in the bar on the left, under **Stream**. DungeonClips plays the songs from a folder on your PC, and OBS sends them to your viewers.
+
+1. Press **Pick my music folder**. Folders in it become groups, like `Calm` or `Boss fights`.
+2. Open OBS, pick the scene, and press **Put it in OBS**. It gets its own slider in OBS. For another scene, pick that one and press it again: it's the same player, so a song never plays two times.
+3. Press play. You don't hear it yourself until you press **I want to hear it too**.
+
+- **What a song needs**: DungeonClips has no music in it, and it can't check what you may use. Look that up, and pick it next to the song or for a whole folder: **No credit needed**, **I have to name the maker** or **Not on stream**. A song that needs a credit shows it the whole time it plays, and it doesn't play before you wrote the credit. **Not on stream** never plays.
+- **Fill in credits from the files** reads what's in the songs themselves. A file `credits.txt` in a folder works too.
+- **The card with the title** has the look of your alert box. You can show it always, for the first 15 seconds, or only when a song needs its credit.
+- **Credits for your video** has every song that played in your last stream, with the time and the credit. Copy it, and put it under your YouTube video.
+- **Play it on this PC** is for trying it out. When OBS takes over, the music pauses first, so nothing starts on stream by surprise.
+
+## Overlays: weather, and an avatar of pictures
+
+Click **Overlays** in the bar on the left, under **Stream**.
+
+**Weather** goes over your whole stream: snow, rain, fire, starlight, northern lights, a blizzard, a thunderstorm, a wildfire or confetti. Press **Put it in OBS** one time, and put it at the top of your sources. Click one to start it. It stops by itself after 30 seconds, or how long you want. Viewers can start one with a channel point reward: see **Weather** in the Rewards tab. The lightning is soft and never quick, because hard flashes make some people ill.
+
+**Avatar of pictures** is for when you don't have a model. One picture is enough. With a second one where your mouth is open, it talks when you talk, and with two more it blinks. Pick your microphone, and pull the line to where talking starts. It uses the sound meter of OBS, so DungeonClips never listens to your microphone. It has moods, looks and moves, and you can have more outfits.
+
+**Do you use VTube Studio?** Nothing changes there. This avatar is a separate one, and it never touches your model.
+
+**What it costs:** in a test with OBS, the music and the weather together took at most a fifth of one processor core, and OBS needed the same time for every frame as before. Weather only draws while there is some.
 
 ## The Suite: all your streaming tools
 
@@ -255,6 +283,7 @@ The **Rewards** tab has all your channel point rewards from Twitch: the price, t
 - **Sound**: any sound from your sound list, or one from your PC. Every reward has its own volume.
 - **Picture**: an emote, or your own picture, GIF or video. In the words, `{name}`, `{reward}` and `{cost}` get filled in.
 - **VTube Studio**: pick one of DungeonClips's moves, one of your hotkeys, a face, one of your VTube Studio effects, or an item. Most of them stop by themselves after a number of seconds, and you can change that number. Your avatar always goes back to where it was. You can also turn expressions on and off yourself, under **Your avatar right now**.
+- **Weather**: snow, rain, fire and more over your whole stream. Put the weather in OBS first, in the **Overlays** tab. When two viewers pick one, the second one waits for the first.
 - **Made on Twitch**: Twitch only lets a program change rewards that it made itself. The older ones can have a sound, a picture and your avatar right away. For the price, the name and the Twitch switch, press **Move it to DungeonClips**. You delete the old one on Twitch, and DungeonClips makes the same one again.
 - **Let me give the points back**: with this on, redeems wait until you press **Done** or **Give the points back** under **Latest**.
 - The little icon of a reward can only be changed on Twitch. **Change its icon** opens that page.

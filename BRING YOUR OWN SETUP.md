@@ -42,7 +42,7 @@ Then ask The DM about the rest, and make a list like this:
 | Streamer.bot | Is it on this PC? Which actions are in it? |
 | Other remotes | A Stream Deck, hotkeys, Touch Portal? Those can stay. They don't get in the way |
 
-Jelxys's AI has read the source of **Stream Remote Portable** (Windows 1.0 and Android 1.0.1), and nothing of a personal version. So for that one, trust its own source and The DM, and not these notes.
+Jelxys's AI has read the source of **Stream Remote Portable** (Windows 1.0 and 1.1, Android 1.0.1 and 1.1), and nothing of a personal version. So for that one, trust its own source and The DM, and not these notes.
 
 ## 2. Where everything goes
 
@@ -59,6 +59,11 @@ Jelxys's AI has read the source of **Stream Remote Portable** (Windows 1.0 and A
 | .NET 8, two runtimes | Not needed | Leave them. Other programs can use them |
 | | **Sound** | New: mute the microphone or the game from the phone |
 | | **Streamer.bot actions** | New: start any action from the phone |
+| 1.1: Music Deck, with your own folder, groups and credits | **Stream**, **Music** | Same idea. Pick the same folder. A song without a rule plays, but the app says that it isn't filled in. What needs a credit doesn't play without one |
+| 1.1: the credits of each song | Next to the song, for a whole folder, from the file itself, or in a `credits.txt` | Credits for your video: a list of what played, for under a YouTube video |
+| 1.1: Avatar Studio, with two wardrobes | **Stream**, **Overlays**, **Avatar of pictures** | As many outfits as you like. Each one has four pictures: normal, talking, eyes closed, and both. One is enough |
+| 1.1: nine weather effects of 30 seconds | **Overlays**, **Weather** | Same nine kinds, 5 to 120 seconds, and a viewer can start one with channel points |
+| 1.1: chat and alerts on the phone, only to read | **Phone remote**, tick **Read my chat** and **See my newest alerts** | Alerts need the Twitch login in **Rewards** |
 | No way to start or stop the stream | The same | That was a good rule, so it stayed |
 
 ## 3. Change over
@@ -75,6 +80,13 @@ Do this when The DM isn't live, with OBS open.
    - **The browser of any phone.** **Browser** above the code, and scan it. This one also has Sound, Streamer.bot actions and the looks. The phone warns one time, because the PC made its own certificate.
    - **An iPhone:** use the browser way, in Safari. Nobody tried it on a real iPhone yet, so tell Jelxys how it goes. There is a real iPhone app too, Clip Remote, but there is no download of it yet. This page says when there is: https://github.com/Jelxys/DungeonClips/tree/main/iphone
 7. Do the test in step 7 before the next stream.
+
+**Did they use the new things of Stream Remote 1.1?** Then do these too. Nothing in the old folders changes.
+
+1. **Music:** **Stream**, **Music**, **Pick my music folder**, and take the folder that Music Deck used. Go through the songs with The DM and pick what each one needs. Don't guess a license: when nobody knows, pick **Not on stream**. Then open OBS, pick the scene, and press **Put it in OBS**. Hide the old player and the old card in OBS, or every song plays two times.
+2. **Avatar:** **Stream**, **Overlays**, **Make my avatar**. Drop the same PNG files on the four squares, one outfit for each wardrobe. Pick the microphone, press **Put it in OBS**, and hide the old one.
+3. **Weather:** same window, **Put it in OBS**, and at the top of the sources. Did Streamer.bot start the weather for a reward? DungeonClips can do that by itself: **Rewards**, pick the reward, **Weather**. Switch the old action off then, or it comes two times.
+4. **Phone:** tick **My music**, **Weather over my stream**, **My avatar**, **Read my chat** and **See my newest alerts**. The tabs of the Android app 1.1 get their things from here.
 
 If Stream Remote is still open, DungeonClips says that another program uses the port. Close that one, and it goes on by itself after a few seconds.
 
@@ -97,7 +109,7 @@ The Android app doesn't have an **Actions** page yet. Use the browser page for t
 
 ## 5. The Android app: what you can add
 
-Nothing has to change in the app. It works with the six calls it knows. For more, DungeonClips has two new calls and some more words in the status. The app skips words that it doesn't know, so an old app and a new PC go together.
+Nothing has to change in the app. 1.0 works with the six calls it knows, and 1.1 with its four new ones, `/api/toolkit/music`, `/api/toolkit/avatar`, `/api/toolkit/chat` and `/api/toolkit/alerts`. For more, DungeonClips has two new calls and some more words in the status. The app skips words that it doesn't know, so an old app and a new PC go together.
 
 Everything goes to `https://<PC>:8392`, with the same code text (`address|fingerprint|code`), the same check of the certificate, and `Authorization: Bearer <token>`.
 
@@ -143,6 +155,7 @@ Go through this together, with the preview of OBS in sight:
 - [ ] One effect on and off, in the scene that's on and in another one
 - [ ] Mute the microphone, look at the meter in OBS, and **unmute it again**
 - [ ] One Streamer.bot action
+- [ ] A song, and its credit on the screen. Weather. A mood of the avatar
 - [ ] Close OBS: the phone has to say that OBS isn't there. Open it: it comes back by itself
 - [ ] Lock the phone for a minute, and open it: still connected
 - [ ] Restart the PC, open OBS and DungeonClips: the phone comes back without a new code
