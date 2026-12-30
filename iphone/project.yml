@@ -1,0 +1,59 @@
+# XcodeGen makes the Xcode project from this: xcodegen generate
+name: ClipRemote
+options:
+  bundleIdPrefix: com.jelxys
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  ClipRemote:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jelxys.clipremote
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Clip Remote
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: Paper
+        UIUserInterfaceStyle: Dark
+        UIRequiresFullScreen: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSCameraUsageDescription: To scan the code on your PC. The picture stays on this phone.
+        NSLocalNetworkUsageDescription: To talk to your PC on your own Wi-Fi.
+        ITSAppUsesNonExemptEncryption: false
+        # Only for addresses in a home network. The app checks the certificate of your PC itself, see Remote.swift.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSExceptionDomains:
+            10.0.0.0/8: {NSExceptionAllowsInsecureHTTPLoads: true}
+            172.16.0.0/12: {NSExceptionAllowsInsecureHTTPLoads: true}
+            192.168.0.0/16: {NSExceptionAllowsInsecureHTTPLoads: true}
+  ClipRemoteTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: ClipRemote
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: ClipRemote
+schemes:
+  ClipRemote:
+    build:
+      targets: {ClipRemote: all, ClipRemoteTests: [test]}
+    test:
+      targets: [ClipRemoteTests]

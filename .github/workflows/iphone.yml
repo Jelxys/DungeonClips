@@ -1,0 +1,50 @@
+# Builds the iPhone app on a Mac of GitHub, and tests it in a pretend iPhone. It never runs in Nebbi's repo.
+name: iPhone app
+on:
+  workflow_dispatch:
+  push:
+    branches: [iphone, main]
+    paths: ['iphone/**', '.github/workflows/iphone.yml']
+permissions:
+  contents: read
+jobs:
+  iphone:
+    if: github.repository == 'Jelxys/DungeonClips'
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Make the project
+        run: |
+          xcodebuild -version && python3 --version
+          brew install --quiet xcodegen
+          cd iphone && xcodegen generate
+      - name: Build the app for a real iPhone, without a signature
+        run: |
+          cd iphone
+          xcodebuild -project ClipRemote.xcodeproj -scheme ClipRemote -configuration Release -sdk iphoneos -derivedDataPath build/device -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build | tail -n 40
+          mkdir -p out/Payload
+          cp -R build/device/Build/Products/Release-iphoneos/ClipRemote.app out/Payload/
+          (cd out && zip -qry "Clip Remote.ipa" Payload && rm -r Payload && shasum -a 256 "Clip Remote.ipa")
+      - name: Test it in a pretend iPhone
+        run: |
+          IP=$(ipconfig getifaddr en0)
+          python3 iphone/test/pc.py "$IP" > iphone/out/pc.log 2>&1 &
+          for i in $(seq 40); do grep -q ready iphone/out/pc.log && break; sleep 1; done
+          cat iphone/out/pc.log
+          cd iphone
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([p['udid'] for k in sorted(d) if 'iOS' in k for p in d[k] if p['name'].startswith('iPhone')][-1])")
+          xcrun simctl bootstatus "$ID" -b | tail -n 3
+          set -o pipefail
+          xcodebuild -project ClipRemote.xcodeproj -scheme ClipRemote -derivedDataPath build/sim -destination "id=$ID" -resultBundlePath out/test.xcresult test | grep -E "error|Test Case|Not there|passed|failed|warning: .*App/" | tail -n 80
+      - name: Get the pictures out
+        if: always()
+        run: |
+          cd iphone/out
+          [ -d test.xcresult ] && xcrun xcresulttool export attachments --path test.xcresult --output-path pictures && rm -r test.xcresult
+          cat pc.log; ls -R . | head -60
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: iphone
+          path: iphone/out
