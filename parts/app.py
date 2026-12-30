@@ -1,12 +1,12 @@
 """The little server behind DungeonClips's window. Only this computer can reach it."""
 import base64, contextlib, ctypes, datetime, hashlib, http.server, json, os, re, shutil, subprocess, sys, threading, time, traceback, urllib.parse, urllib.request, webbrowser
-from . import avatar, chat, editors, faces, feel, fetch, files, film, find, forai, fx, learn, livechat, lively, mash, mirror, moves, post, render, respell, rewards, sharper, sounds, source, speak, stats, store, story, studio, suite, taskbar, thumbs, tricks, tube, update, voices, whole, window, youtube
+from . import avatar, chat, editors, faces, feel, fetch, files, film, find, forai, fx, learn, livechat, lively, mash, mirror, moves, phone, post, render, respell, rewards, sharper, sounds, source, speak, stats, store, story, studio, suite, taskbar, thumbs, tricks, tube, update, voices, whole, window, youtube
 
 PORT = int(os.environ.get('CLIPLINE_PORT', 8793))
 ORIGIN = f'http://localhost:{PORT}'
 VIDEO = ('.mp4', '.mkv', '.mov', '.flv', '.ts', '.webm', '.avi')
 Oops = find.Oops
-VERSION = 1230         # the same number is in page.html, as MINE. When both go up, DungeonClips puts the new version to work by itself (update.py)
+VERSION = 1231         # the same number is in page.html, as MINE. When both go up, DungeonClips puts the new version to work by itself (update.py)
 
 # ---------- WORK ----------
 # VODs go one at a time, because each one keeps half of the processor busy. Making and posting has its own line.
@@ -1229,7 +1229,7 @@ DO = {'fetch': lambda b: fetch.do(b, VERSION), 'ai': forai.do, 'sharper': sharpe
       'keep': lambda b: faces.save_version(b['vod'], b['clip']), 'versions': lambda b: faces.versions(b['vod'], b['clip']), 'goback': lambda b: faces.open_version(b['vod'], b['clip'], b['t']),
       'bare': lambda b: faces.bare(b['vod'], b['clip']), 'ask': do_ask, 'who': do_who, 'tagall': lambda b: {'n': voices.tag(b['vod'])}, 'people': lambda b: voices.save_people(b['people']),
       'forget': lambda b: voices.forget(str(b['who'])), 'fonts': lambda b: {'fonts': voices.fonts()}, 'dropown': lambda b: faces.drop_own(str(b['name'])), 'post': do_post, 'notthere': do_notthere, 'settings': do_settings, 'reopen': do_reopen,
-      'key': do_key, 'refresh': lambda b: {'channels': post.connect()}, 'folder': do_folder, 'files': do_files, 'chatwin': livechat.do, 'suite': suite.do, 'studio': studio.do, 'mine': lambda b: {'vods': chat.newest_vods(store.settings()['channel'])}}
+      'key': do_key, 'refresh': lambda b: {'channels': post.connect()}, 'folder': do_folder, 'files': do_files, 'chatwin': livechat.do, 'suite': suite.do, 'studio': studio.do, 'phone': phone.do, 'mine': lambda b: {'vods': chat.newest_vods(store.settings()['channel'])}}
 
 
 class Page(http.server.BaseHTTPRequestHandler):
@@ -1589,6 +1589,7 @@ def main():
         studio.log = log
         speak.log = sharper.log = forai.log = log
         rewards.start(log)
+        phone.start(log)
         livechat.start(ORIGIN + '/', log)
     if '--quiet' in sys.argv:   # for testing: no window
         return threading.Event().wait()

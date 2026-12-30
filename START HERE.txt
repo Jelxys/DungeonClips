@@ -14,6 +14,9 @@ Your channel, your look and the place of Elman's portrait are filled in already.
 Do you have an AI, like Claude Code, Codex or ChatGPT? Give it "SETUP FOR YOUR AI.md" and say:
 "Help me set this up, one step at a time."
 
+Do you want to use it with your own setup, like Stream Remote, your scenes and your bots?
+Then give your AI "BRING YOUR OWN SETUP.md" too.
+
 It never posts anything by itself, unless you turn that on.
 New versions come by themselves. You can turn that off in Settings, under Updates.
 Your clips, settings and logins stay on your own PC.

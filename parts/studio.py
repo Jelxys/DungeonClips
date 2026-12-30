@@ -1,6 +1,6 @@
 """The Studio: OBS inside DungeonClips. The real OBS does all of the work, and DungeonClips is its remote control.
 
-It uses the remote control that OBS has built in (obs-websocket, OBS 28 or newer). It only listens while the Studio tab is open. Your stream doesn't need
+It uses the remote control that OBS has built in (obs-websocket, OBS 28 or newer). It only listens while the Studio tab is open, or while a phone uses the remote. Your stream doesn't need
 DungeonClips: when it closes, OBS just goes on.
 """
 import base64, collections, contextlib, ctypes, hashlib, itertools, json, os, queue, subprocess, threading, time
@@ -18,7 +18,7 @@ bell, numbers = threading.Condition(), itertools.count(1)
 line = {'ws': None, 'wait': {}, 'end': True, 'pid': 0, 'film': ''}
 lately = collections.deque(maxlen=30)   # how many pictures were late, for the last half minute
 seen = {'at': 0.0, 'here': 0, 'thread': None}
-BLANK = {'state': 'closed', 'why': '', 'scenes': [], 'program': '', 'preview': '', 'studio': False, 'transitions': [], 'transition': '', 'sounds': [], 'stream': False, 'starting': '', 'streamed': 0, 'record': False, 'paused': False, 'cam': None, 'stats': {}, 'size': [1920, 1080], 'version': '', 'trouble': None, 'trans': {}, 'move': None, 'shown': False}
+BLANK = {'state': 'closed', 'why': '', 'collection': '', 'scenes': [], 'program': '', 'preview': '', 'studio': False, 'transitions': [], 'transition': '', 'sounds': [], 'stream': False, 'starting': '', 'streamed': 0, 'record': False, 'paused': False, 'cam': None, 'stats': {}, 'size': [1920, 1080], 'version': '', 'trouble': None, 'trans': {}, 'move': None, 'shown': False}
 now, tick, levels = dict(BLANK), {'n': 0, 'l': 0}, {}
 todo = threading.Event()   # something changed that needs a fresh look
 
@@ -221,7 +221,7 @@ def look():
         with contextlib.suppress(No):   # a picture has no sound
             out.append({'name': i['inputName'], 'mute': ask('GetInputMute', inputName=i['inputName'])['inputMuted'], 'db': round(ask('GetInputVolume', inputName=i['inputName'])['inputVolumeDb'], 1)})
     say(trans=transition())
-    say(state='on', why='', scenes=[x['sceneName'] for x in reversed(s['scenes'])], program=s.get('currentProgramSceneName') or '', preview=s.get('currentPreviewSceneName') or '', studio=ask('GetStudioModeEnabled')['studioModeEnabled'],
+    say(state='on', why='', collection=ask('GetSceneCollectionList')['currentSceneCollectionName'], scenes=[x['sceneName'] for x in reversed(s['scenes'])], program=s.get('currentProgramSceneName') or '', preview=s.get('currentPreviewSceneName') or '', studio=ask('GetStudioModeEnabled')['studioModeEnabled'],
         transitions=[t['transitionName'] for t in tr['transitions']], transition=tr.get('currentSceneTransitionName') or '', sounds=out, size=[v['baseWidth'], v['baseHeight']],
         stream=st['outputActive'], streamed=st['outputDuration'], record=rec['outputActive'], paused=rec['outputPaused'], cam=cam)
 
@@ -239,7 +239,12 @@ def numbers_now():
 
 def keep():
     """Runs while somebody looks at the Studio, and a few seconds longer."""
-    while seen['here'] or time.time() - seen['at'] < 8:
+    while True:
+        with bell:
+            if not seen['here'] and time.time() - seen['at'] > 8:
+                hang_up()
+                seen['thread'] = None
+                return
         try:
             if not line['ws']:
                 if not running():
@@ -277,18 +282,23 @@ def keep():
         except Exception as e:
             log(e)
             time.sleep(2)
+
+
+def wake():
+    """Somebody wants to know about OBS. It stays on the line for as long as they keep asking. True means that it only starts now."""
     with bell:
-        seen['thread'] = None
-    hang_up()
+        seen['at'], new = time.time(), not seen['thread']
+        if new:
+            seen['thread'] = threading.Thread(target=keep, daemon=True)
+            seen['thread'].start()
+        return new
 
 
 def watch(send, leaving):
     """One open Studio tab. It gets everything one time, and after that only what's new."""
     with bell:
         seen['here'] += 1
-        if not seen['thread']:
-            seen['thread'] = threading.Thread(target=keep, daemon=True)
-            seen['thread'].start()
+        wake()
     n = l = -1
     last = 0
     try:

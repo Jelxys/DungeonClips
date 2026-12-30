@@ -4,7 +4,7 @@ A Windows program for streamers: VOD in, edited vertical clips out. A small Pyth
 
 The person you're helping is probably a streamer and maybe not a programmer. Explain things in plain words.
 
-**Is this about setting it up or using it?** Read `SETUP FOR YOUR AI.md` first. The rules on top of it count for everything here.
+**Is this about setting it up or using it?** Read `SETUP FOR YOUR AI.md` first. The rules on top of it count for everything here. For using it together with what The DM had already (Stream Remote, OBS, bots, alerts), read `BRING YOUR OWN SETUP.md`.
 
 ## This version
 
@@ -57,6 +57,11 @@ This is a version for one streamer, The DM (twitch.tv/the_dungeon_master_). Nebb
 | `parts/post.py` | Posting through Buffer, and what the Calendar shows (`plan()`) and changes (`edit()`) |
 | `parts/tube.py` | YouTube without Buffer: the Google login, uploading, and what waits there |
 | `parts/streamerbot.py` | Streamer.bot: starts its actions from a reward or an alert, and reads which ones it starts by itself. It never changes anything in Streamer.bot |
+| `parts/phone.py` | The phone remote: an HTTPS server on your own network, off until you turn it on. Pairing, what each phone may do, and its own certificate. Its calls are the ones of The DM's Stream Remote, so his Android app works too: don't change those |
+| `parts/remote.html` | The page on the phone. `phone.py` puts the colors from `page.html` in |
+| `parts/qr.py` | Makes the QR codes |
+| `tools/left bar in folders.py` | Puts the bar on the left in folders, in any version of `page.html`. Done here already. A new button goes in one of the folders in `#rail` |
+| `iphone/` | Clip Remote, the iPhone app around that page. GitHub's Mac builds and tests it, see its README |
 | `parts/studio.py` | The Studio: remote control for the real OBS, over its own WebSocket server. It only connects while the tab is open. The password stays in OBS's file, and never goes to the page or a log |
 | `parts/suite.py` | The Suite: every shortcut in `suite/` is a tile. The page only sends a number, never a path |
 | `parts/stats.py` | Views and likes of the TikToks and YouTube Shorts, for Stats in the Calendar |

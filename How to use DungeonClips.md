@@ -80,9 +80,20 @@ The first VOD takes longer, because DungeonClips downloads its two listening pro
 - A private video doesn't open. Set it to Unlisted, or download it in YouTube Studio and pick the file.
 - YouTube says no to a download now and then. DungeonClips tries again by itself. If it still doesn't work, wait a few minutes.
 
+## The bar on the left
+
+Everything sits in four folders:
+
+- **Make**: Import, Edit, Mash, Video and Archive.
+- **Post**: Calendar and Later.
+- **Stream**: Studio, Live chat, Rewards and Suite.
+- **My stuff**: Voices, People and My style.
+
+Click the name of a folder to close or open it. **Smaller bar**, at the bottom, leaves only the four folders, and a click on one shows what's in it. In a small window the bar gets small by itself, until you pick a size.
+
 ## The Studio: OBS in DungeonClips
 
-Click **Studio** in the bar on the left. It's your own OBS, with your scenes and your plugins, and you control it from here.
+Click **Studio** in the bar on the left, under **Stream**. It's your own OBS, with your scenes and your plugins, and you control it from here.
 
 - **Open OBS** starts it hidden, next to the clock. If OBS is open already, the Studio finds it. If OBS asks about safe mode, pick **Normal Mode**, or your plugins stay off.
 - **Scenes**: click one to switch to it. With **Studio mode** on, you pick the next one first, and **Show it** puts it on your stream.
@@ -95,9 +106,34 @@ Click **Studio** in the bar on the left. It's your own OBS, with your scenes and
 - Your stream doesn't need DungeonClips. When DungeonClips closes, OBS goes on, and the Studio finds it again later.
 - The preview only runs while you look at this tab.
 
+## Your phone as a remote
+
+Change scenes, play and pause music, turn effects on and off, mute sounds and start Streamer.bot actions from your phone, also while you stream. It's off until you turn it on.
+
+1. Open OBS, click **Studio**, and then **Phone remote**. Turn the switch on.
+2. The first time, Windows can ask if **Python** may use your network. That's DungeonClips. Tick **Private networks** and press **Allow access**.
+3. Put your phone on the same Wi-Fi as your PC, and scan the code with its camera. Your phone warns you one time, because your PC made its own certificate. On Android, tap **Advanced** and then **Proceed**. On iPhone, tap **Show Details** and then **visit this website**.
+4. On the right, tick what your phone may do. The first time, all your scenes are ticked, and nothing else.
+
+There are two ways to open it on your phone:
+
+- **Browser** works on every phone, and you install nothing. On an iPhone, Safari can forget your phone when you don't use it for a week. Then you scan a new code.
+- **App** is for Clip Remote on an iPhone, and for Stream Remote on Android, the app that The DM made. An app checks the certificate of your PC by itself, so there's no warning, and it remembers your PC. Clip Remote isn't in the App Store. How to put it on your iPhone is at https://github.com/Jelxys/DungeonClips/tree/main/iphone.
+
+Good to know:
+
+- A code works one time, for five minutes. You can connect 8 phones.
+- **Take off**, next to a phone, stops it right away. So does the switch.
+- Your phone only gets what you ticked. It can't start or stop your stream, and it never gets a password. Every scene collection in OBS has its own ticks.
+- When you rename something in OBS, tick it again.
+- The palette at the top changes how it looks on that phone: **Nebula clouds** and **Nebbi nebula** in Nebbi's style, Jelx purple, Misty valley, and the blue and dark ones. **Like my PC** takes the look of DungeonClips. In the iPhone app, the icon changes with it.
+- It only works at home, on a network that Windows calls **Private**. Nothing goes over the internet.
+- **coming up** on a scene means that the transition is playing.
+- It doesn't use your graphics card, and next to nothing of your processor.
+
 ## The Suite: all your streaming tools
 
-Click **Suite** in the bar on the left. Every tool is a tile, and a click opens it.
+Click **Suite** in the bar on the left, under **Stream**. Every tool is a tile, and a click opens it.
 
 To add one, press **Add a tool** and put a shortcut in the folder that opens. The comment in the shortcut's properties is the text under the name. To take one off, delete its shortcut there. That never removes the program.
 
