@@ -35,6 +35,7 @@ With a free Apple ID, the app works for 7 days. After that, do step 3 again, and
 
 ## Good to know
 
+- It's tested in Apple's pretend iPhone, with iOS 18 and iOS 26, and not on a real one yet. Does something go wrong on yours? Tell Jelxys.
 - Nothing leaves your home network. The app only talks to your PC, and only when the certificate is the one from your code.
 - It can't start or stop your stream.
 - The idea and the calls come from Stream Remote, the Android app of [The DM](https://www.twitch.tv/the_dungeon_master_). The clouds and the cat are from [Nebbi](https://github.com/Nebbi086/clip-line).
