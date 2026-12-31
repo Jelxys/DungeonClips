@@ -29,13 +29,13 @@ struct Look: Equatable {
 
     /// The icon goes along with a look, but only when you picked that look yourself. iOS shows a message each time.
     /// iOS can say that it's busy, and then the icon stays the old one. So it tries a few times.
-    static func sign(_ tries: Int = 5) {
+    static func sign(_ tries: Int = 5, again: Bool = false) {
         DispatchQueue.main.async {
             let own = UserDefaults.standard.string(forKey: "own") ?? "", icon = own.isEmpty ? nil : of(own).icon
-            guard UIApplication.shared.supportsAlternateIcons, UIApplication.shared.alternateIconName != icon else { return }
+            guard UIApplication.shared.supportsAlternateIcons, again || UIApplication.shared.alternateIconName != icon else { return }
             UIApplication.shared.setAlternateIconName(icon) { e in
-                NSLog("icon %@: %@", icon ?? "first", e.map { String(describing: $0) } ?? "fine")
-                if e != nil, tries > 1 { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { sign(tries - 1) } }
+                if e != nil, tries > 1 { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { sign(tries - 1, again: true) } }
+                DispatchQueue.main.async { NSLog("icon %@, now %@: %@", icon ?? "first", UIApplication.shared.alternateIconName ?? "first", e.map { String(describing: $0) } ?? "fine") }
             }
         }
     }
