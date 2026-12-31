@@ -23,7 +23,7 @@ struct Home: View {
         ZStack {
             Behind(look: look, words: pc == nil || scanning)
             if let pc, !scanning {
-                Remote(pc: pc, once: once, line: $line).id(turn).ignoresSafeArea().opacity(line == .on ? 1 : 0).accessibilityHidden(line != .on)
+                Remote(pc: pc, once: once, line: $line).id(turn).ignoresSafeArea()
                 if line != .on { Waiting(line: line, scan: { line = .scan }) }
             } else {
                 Connect(words: words, back: pc != nil && line == .scan ? { again() } : nil, use: use)

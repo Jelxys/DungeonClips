@@ -28,12 +28,16 @@ struct Remote: UIViewRepresentable {
         web.scrollView.backgroundColor = .clear
         web.scrollView.contentInsetAdjustmentBehavior = .never   // the page leaves room for the edges itself
         web.allowsLinkPreview = false
+        web.isHidden = true
         context.coordinator.web = web
         context.coordinator.open()
         return web
     }
 
-    func updateUIView(_ web: WKWebView, context: Context) { context.coordinator.my = self }
+    func updateUIView(_ web: WKWebView, context: Context) {
+        context.coordinator.my = self
+        web.isHidden = line != .on   // really gone behind another screen, so VoiceOver doesn't read it, and it doesn't ask the PC anything
+    }
 
     static func dismantleUIView(_ web: WKWebView, coordinator: Guard) {
         coordinator.web = nil
