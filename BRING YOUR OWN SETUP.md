@@ -59,7 +59,7 @@ Jelxys's AI has read the source of **Stream Remote Portable** (Windows 1.0 and 1
 | .NET 8, two runtimes | Not needed | Leave them. Other programs can use them |
 | | **Sound** | New: mute the microphone or the game from the phone |
 | | **Streamer.bot actions** | New: start any action from the phone |
-| 1.1: Music Deck, with your own folder, groups and credits | **Stream**, **Music** | Same idea. Pick the same folder. A song without a rule plays, but the app says that it isn't filled in. What needs a credit doesn't play without one |
+| 1.1: Music Deck, with your own folder, groups and credits | **Stream**, **Music** | Same idea. Pick the same folder. Every folder with songs is a playlist, and what plays stays in it. A song without a rule plays, but the app says that it isn't filled in. What needs a credit doesn't play without one |
 | 1.1: the credits of each song | Next to the song, for a whole folder, from the file itself, or in a `credits.txt` | Credits for your video: a list of what played, for under a YouTube video |
 | 1.1: Avatar Studio, with two wardrobes | **Stream**, **Overlays**, **Avatar of pictures** | As many outfits as you like. Each one has four pictures: normal, talking, eyes closed, and both. One is enough |
 | 1.1: nine weather effects of 30 seconds | **Overlays**, **Weather** | Same nine kinds, 5 to 120 seconds, and a viewer can start one with channel points |
@@ -78,12 +78,21 @@ Do this when The DM isn't live, with OBS open.
 6. Connect the phone. There are three ways, and they can use more than one:
    - **The Android app of The DM.** In the app: **Home**, **Disconnect / forget PC**. On the PC: **App** above the code, scan it with the camera of the phone, copy the text, and paste it in the app. **Pair**.
    - **The browser of any phone.** **Browser** above the code, and scan it. This one also has Sound, Streamer.bot actions and the looks. The phone warns one time, because the PC made its own certificate.
-   - **An iPhone:** use the browser way, in Safari. Nobody tried it on a real iPhone yet, so tell Jelxys how it goes. There is a real iPhone app too, Clip Remote, but there is no download of it yet. This page says when there is: https://github.com/Jelxys/DungeonClips/tree/main/iphone
+   - **An iPhone:** use the browser way, in Safari. There is a real iPhone app too, Clip Remote. This page has the download and how to put it on: https://github.com/Jelxys/DungeonClips/tree/main/iphone. Nobody tried either way on a real iPhone yet, so tell Jelxys how it goes.
 7. Do the test in step 7 before the next stream.
 
 **Did they use the new things of Stream Remote 1.1?** Then do these too. Nothing in the old folders changes.
 
 1. **Music:** **Stream**, **Music**, **Pick my music folder**, and take the folder that Music Deck used. Go through the songs with The DM and pick what each one needs. Don't guess a license: when nobody knows, pick **Not on stream**. Then open OBS, pick the scene, and press **Put it in OBS**. Hide the old player and the old card in OBS, or every song plays two times.
+   - **Playlists are folders**, two deep: `Synthwave`, `Lo-Fi`, `Fantasy/Tavern`, `Fantasy/Battle`. When the songs are in folders already, there's nothing to do.
+   - **Did another program know the genres, the credits or how loud each song has to be?** Then don't move or copy any songs. Write one file, `songs.json`, in the music folder, made from the list of that program. Take the genre from that list, and never guess it from a title:
+     ```json
+     {"songs": [
+       {"file": "Fantasy/song 12.mp3", "genre": "Fantasy/Tavern", "title": "The Old Inn", "credit": "The Old Inn by Somebody, CC BY 4.0, https://example.com", "gain": -3.5}
+     ]}
+     ```
+     `file` is the path inside the music folder. The rest can be left out. `gain` is in decibels, from -30 to 12, and at full volume it only makes songs softer. Songs that aren't in the list keep the genre of their folder. Then press **Look again**. What's typed in the app goes before what's in the file.
+   - **Test it:** pick `Synthwave` and press next about ten times, with shuffle on and off. **Up next** shows what comes. Nothing from another genre may come by.
 2. **Avatar:** **Stream**, **Overlays**, **Make my avatar**. Drop the same PNG files on the four squares, one outfit for each wardrobe. Pick the microphone, press **Put it in OBS**, and hide the old one.
 3. **Weather:** same window, **Put it in OBS**, and at the top of the sources. Did Streamer.bot start the weather for a reward? DungeonClips can do that by itself: **Rewards**, pick the reward, **Weather**. Switch the old action off then, or it comes two times.
 4. **Phone:** tick **My music**, **Weather over my stream**, **My avatar**, **Read my chat** and **See my newest alerts**. The tabs of the Android app 1.1 get their things from here.
@@ -136,6 +145,14 @@ New in the status:
 
 A body with a word too many or too few gives 400, just like in Stream Remote. 401 means pair again, 403 means that it isn't ticked, and 503 means that OBS isn't there. Never send a press again by yourself: it can have worked.
 
+The music, `/api/toolkit/music`, has some new words too:
+
+- `category` is the playlist that's on, and empty for all music. `lists` has all playlists with `name`, `of` (the playlist that it's in) and `n` (how many songs). `next` has the songs that come up, and `why` says what's wrong, if something is.
+- `{"action":"category","value":"Synthwave"}` turns a playlist on, and `*` is all music. `categories` is the same list in plain words, with **All music** and **All Fantasy** in it, and those work as a value too.
+- `{"action":"select","id":"...","list":"Synthwave"}` plays a song and says which playlist goes on after it. **`list` is new, and it can be left out.** Without it, a song picked while all music is on turns on its own genre.
+
+That last one is why the Android app of now works right without a change. In that app, the list with genres is only a filter for what you see. It never tells the PC, so the next song came from everything. When you make a new one, let a tap on a genre send `category` right away, and show `category` and `next` under the title.
+
 In the source of the app, `RemoteApi.request()` only lets the six old paths through, so add the two new ones there first. Raise `versionCode`, and sign it with the same key as before, or Android wants the old one off first. The key stays with The DM.
 
 **Do they want to keep their own Windows part?** That's fine. Then leave **Phone remote** in DungeonClips off. Everything else in DungeonClips works without it. The browser page needs DungeonClips, because the page comes from there.
@@ -154,6 +171,7 @@ Go through this together, with the preview of OBS in sight:
 
 - [ ] Every scene from the list, on the phone. Look at OBS, not only at the phone
 - [ ] Music: play, pause, stop. And next, when it's VLC
+- [ ] Every playlist: pick it, press next ten times, once with shuffle. Only songs of that playlist
 - [ ] One effect on and off, in the scene that's on and in another one
 - [ ] Mute the microphone, look at the meter in OBS, and **unmute it again**
 - [ ] One Streamer.bot action

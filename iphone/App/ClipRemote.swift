@@ -23,7 +23,9 @@ struct Home: View {
         ZStack {
             Behind(look: look, words: pc == nil || scanning)
             if let pc, !scanning {
-                Remote(pc: pc, once: once, line: $line).id(turn).ignoresSafeArea().opacity(line == .on ? 1 : 0)
+                if line != .other {   // then the page goes away completely, so it asks that PC nothing and VoiceOver doesn't read it. again() opens a new one
+                    Remote(pc: pc, once: once, line: $line).id(turn).ignoresSafeArea().opacity(line == .on ? 1 : 0)
+                }
                 if line != .on { Waiting(line: line, scan: { line = .scan }) }
             } else {
                 Connect(words: words, back: pc != nil && line == .scan ? { again() } : nil, use: use)
@@ -118,6 +120,7 @@ struct Connect: View {
             }
             .padding(20).frame(maxWidth: 560).frame(maxWidth: .infinity)
         }
+        .clipped()   // so the words don't go behind the clock
         .scrollDismissesKeyboard(.interactively)
     }
 

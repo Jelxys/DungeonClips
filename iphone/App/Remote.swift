@@ -46,11 +46,20 @@ struct Remote: UIViewRepresentable {
         weak var web: WKWebView?
         private var once: String?
         private var strange = false, ended = false
+        private var turn = 0   // which try to open the page this is
 
         init(_ my: Remote) { self.my = my; once = my.once }
 
         func open() {
             strange = false
+            turn += 1
+            let this = turn
+            DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in   // iOS can leave a page hanging without saying so
+                guard let self, self.turn == this, self.web != nil, !self.strange, !self.ended else { return }
+                NSLog("page: nothing in 15 seconds")
+                self.web?.stopLoading()
+                self.away()
+            }
             let own = UserDefaults.standard.string(forKey: "own") ?? "", c = web?.configuration.userContentController   // the page starts in the look that you picked. Only names from the list ever get in there
             c?.removeAllUserScripts()
             c?.addUserScript(WKUserScript(source: "try { '\(own)' ? localStorage.setItem('look', '\(own)') : localStorage.removeItem('look') } catch { }", injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -85,6 +94,7 @@ struct Remote: UIViewRepresentable {
 
         func webView(_ web: WKWebView, didFinish n: WKNavigation!) {
             once = nil   // the page has it now
+            turn += 1
             say(.on)
         }
 
@@ -92,7 +102,12 @@ struct Remote: UIViewRepresentable {
         func webView(_ web: WKWebView, didFail n: WKNavigation!, withError e: Error) { missed(e) }
 
         private func missed(_ e: Error) {
-            if strange { return }
+            if strange || (e as NSError).code == NSURLErrorCancelled { return }   // it was this app that stopped it
+            away()
+        }
+
+        private func away() {
+            turn += 1
             say(.away)
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in if self?.web != nil, self?.strange == false { self?.open() } }
         }

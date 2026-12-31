@@ -44,17 +44,31 @@ final class RemoteTests: XCTestCase {
         start()
         picture("1 connect")
         connect(get("code"))
-        see("Be right back")
+        scenes()
         picture("2 scenes")
         button("Gameplay").tap()
-        XCTAssert(app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Gameplay' AND label CONTAINS 'on now'")).firstMatch.waitForExistence(timeout: 10))
+        see("Gameplay on now")   // iOS calls a button that's pressed in a switch, so this isn't in buttons
         XCTAssert(get("did").contains(#"["SetCurrentProgramScene", {"sceneName": "Gameplay"}]"#))
         button("Effects").tap()
         see("Snow")
+        button("Rain").tap()
+        sleep(2)
         picture("3 effects")
+        XCTAssert(get("did").contains(#""Rain""#))
         button("Music").tap()
         see("Song")
+        see("Tavern night")
         picture("4 music")
+        button("Chat").tap()
+        see("Hello from Twitch")
+        see("Hello from TikTok")
+        picture("4 chat")
+        button("Avatar").tap()
+        see("Angry")
+        picture("4 avatar")
+        button("Alerts").tap()
+        see("Follow")
+        picture("4 alerts")
         button("Actions").tap()
         see("Confetti")
         button("Confetti").tap()
@@ -82,9 +96,13 @@ final class RemoteTests: XCTestCase {
         get("renew")
         see("This isn't the PC from your code", 40)
         picture("7 another PC")
-        app.buttons["Scan a new code"].tap()
+        sleep(8)   // the page behind it would have made its own button by now
+        let scan = app.buttons.matching(NSPredicate(format: "label == 'Scan a new code'"))
+        let n = scan.count
+        scan.allElementsBoundByIndex.first { $0.isHittable }!.tap()
         connect(get("code"))
         see("Confetti", 30)
+        XCTAssertEqual(n, 1, "The page behind it has to be hidden for VoiceOver too")
     }
 
     func test2WrongCodes() {
@@ -106,19 +124,30 @@ final class RemoteTests: XCTestCase {
         start()
         let once = get("code")
         connect(once)
-        see("Be right back", 30)
+        scenes()
         app.terminate()
         start()   // it forgot the PC, but the page still knows its own key. So a used code does no harm
         connect(once)
-        see("Be right back", 30)
+        scenes()
     }
 
-    /// iOS says something when the icon changes.
+    /// iOS says something when the icon changes. The one on a Mac can't always show that, so app.log has what happened.
     func ok() {
-        for a in [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")] {
-            let b = a.alerts.buttons["OK"]
-            if b.waitForExistence(timeout: 6) { b.tap(); return }
+        let end = Date().addingTimeInterval(12)
+        while Date() < end {
+            for a in [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")] {
+                let b = a.alerts.buttons["OK"]
+                if b.waitForExistence(timeout: 1) { b.tap(); return }
+            }
         }
+    }
+
+    /// The remote remembers the tab from the last time.
+    func scenes(line: UInt = #line) {
+        let b = button("Scenes")
+        XCTAssert(b.waitForExistence(timeout: 30), line: line)
+        b.tap()
+        see("Be right back", line: line)
     }
 
     func test4Looks() {
@@ -128,8 +157,12 @@ final class RemoteTests: XCTestCase {
         ok()
         sleep(1)
         picture("10 Nebbi's clouds, connect")
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        picture("10 icon of Nebbi's clouds")
+        app.activate()
         connect(get("code"))
-        see("Be right back", 30)
+        scenes()
         picture("11 Nebbi's clouds")
         button("Change how it looks").tap()   // and on the remote itself
         see("Like my PC")
@@ -156,7 +189,7 @@ final class RemoteTests: XCTestCase {
     func test3Sideways() {
         start()
         connect(get("code"))
-        see("Be right back", 30)
+        scenes()
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(2)
         picture("9 sideways")

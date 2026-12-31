@@ -2,6 +2,7 @@
 
 Nothing gets copied or changed in that folder, and no music comes with DungeonClips. One page plays the sound (deck.html, in OBS or in this window), and everything here only tells it what to do.
 A song that needs a credit always shows it while it plays, and what played gets written down, so you can put the credits under your video later.
+Every folder in it is a playlist, and so is every folder inside that one ("Fantasy / Tavern"). One playlist is on, and nothing that plays by itself ever comes from another one: turns() is the only place that says what may.
 """
 import contextlib, hashlib, json, os, random, re, threading, time
 from . import find, store
@@ -10,18 +11,18 @@ from .find import Oops
 FILE = os.path.join(store.SAVES, 'music.json')
 PLAYED = os.path.join(store.SAVES, 'music played.txt')   # one line of json per song that played
 KINDS = ('.mp3', '.wav', '.ogg', '.oga', '.opus', '.m4a', '.flac', '.aac')
-MOST, DEEP, LOOSE = 2000, 8, 'Loose songs'
+MOST, DEEP, LOOSE, AHEAD = 2000, 8, 'Loose songs', 12   # the last one is how far shuffle looks ahead
 RULES = ('', 'free', 'credit', 'no')      # not filled in, fine without a credit, only with a credit, not on stream
 CARDS = ('need', 'start', 'all')          # when the card with the title shows. A song that needs a credit always shows it
 LOOKS = ('jelx', 'clouds', 'dungeon')     # the same ones as the alert box
 START = {'folder': '', 'category': '', 'shuffle': False, 'repeat': False, 'vol': 65, 'card': 'start', 'songs': {}, 'folders': {}, 'last': ''}
 ALIVE, BACK = 11, 120   # seconds without a word before the player counts as gone, and how long the music may still come back by itself after that
 
-lock, bell = threading.RLock(), threading.Condition()
+lock, bell, line = threading.RLock(), threading.Condition(), threading.RLock()   # line is for what plays next. Always take it before the other two
 now = {'n': 1, 'id': '', 'want': False, 'real': False, 'again': 0, 'at': 0.0, 'len': 0.0, 'when': 0.0, 'why': ''}   # want is what you pressed, real is what the player says
 box = {'id': '', 'who': '', 'seen': 0.0}   # the one page that may make sound
 shelf = {'at': 0.0, 'folder': None, 'songs': [], 'by': {}, 'why': '', 'more': False}
-bag, been, bad = [], [], set()   # what shuffle still has to play, what played before this, and files that don't play
+bag, been, bad = [], [], set()   # what shuffle plays next, what it played before this, and files that don't play
 open_row, kept = {'is': None}, {'is': None}
 reading = {'on': False, 'done': 0, 'of': 0}
 log = lambda e: None
@@ -71,8 +72,8 @@ def change(fn):
 
 # ---------- YOUR SONGS ----------
 def walk(top):
-    """Every song in the folder. The folders right under it are the categories. It never follows a link to somewhere else."""
-    todo, out = [(top, '', 0)], []
+    """Every song in the folder, with its playlist, and every credits.txt. It never follows a link to somewhere else."""
+    todo, out, papers = [(top, '', 0)], [], []
     while todo and len(out) <= MOST:
         where, cat, deep = todo.pop()
         try:
@@ -88,18 +89,20 @@ def walk(top):
                     continue
                 if e.is_dir():
                     if deep < DEEP and not e.name.startswith('.'):
-                        todo.append((e.path, cat or e.name, deep + 1))
+                        todo.append((e.path, f'{cat} / {e.name}' if deep == 1 else cat or e.name, deep + 1))
                 elif e.name.lower().endswith(KINDS):
                     out.append((e.path, cat, e.stat().st_size))
-    return out
+                elif e.name.lower() == 'credits.txt' and deep < 3:
+                    papers.append((e.path, cat))
+    return out, papers
 
 
-def written(top):
+def written(papers):
     """A folder can bring its own credits: credits.txt, with a line for everything in it, or lines like: song name | credit."""
     out = {}
-    for where, cat in [(top, '')] + [(e.path, e.name) for e in os.scandir(top) if e.is_dir() and not e.is_symlink() and not e.is_junction()]:
+    for paper, cat in papers:
         try:
-            with open(os.path.join(where, 'credits.txt'), encoding='utf-8-sig', errors='replace') as f:
+            with open(paper, encoding='utf-8-sig', errors='replace') as f:
                 text = f.read(200_000)
         except OSError:
             continue
@@ -114,36 +117,67 @@ def written(top):
     return out
 
 
+def listed(top):
+    """Another music program can hand over what it knows: songs.json in the music folder, with a row per song. This never reads anything but words and one number from it."""
+    try:
+        with open(os.path.join(top, 'songs.json'), encoding='utf-8-sig') as f:
+            rows = json.loads(f.read(5_000_000))
+    except (OSError, ValueError):
+        return {}
+    out, rows = {}, rows.get('songs') if isinstance(rows, dict) else rows
+    for r in rows if isinstance(rows, list) else []:
+        if isinstance(r, dict) and isinstance(r.get('file'), str) and r['file']:
+            g, v = r.get('gain'), {k: tidy(r[k], 300) for k in ('genre', 'title', 'credit') if isinstance(r.get(k), str)}
+            a = [x for x in (tidy(x, 80) for x in re.split(r'[/\\]', v.pop('genre', ''))) if x][:2]
+            out[os.path.normpath(r['file']).lower()] = {**v, 'cat': ' / '.join(a), 'gain': max(-30.0, min(12.0, float(g))) if isinstance(g, (int, float)) and not isinstance(g, bool) and g == g else 0.0}
+    return out
+
+
+def order(t):
+    """2 before 10."""
+    return [int(x) if n % 2 else x for n, x in enumerate(re.split(r'(\d+)', t.lower()))]
+
+
 def look(old=1e9):
     """What's in the folder. It only looks again when that was more than this many seconds ago, so a page that plays never keeps a hard drive awake."""
     d = load()
     with lock:
         if shelf['folder'] == d['folder'] and time.time() - shelf['at'] < (min(old, 10) if shelf['why'] else old):
             return shelf
-        songs, why, more, paper = [], '', False, {}
+        songs, why, more, paper, given = [], '', False, {}, {}
         if d['folder']:
             try:
-                rows = walk(d['folder'])
-                more, paper = len(rows) > MOST, written(d['folder'])
+                rows, papers = walk(d['folder'])
+                more, paper, given = len(rows) > MOST, written(papers), listed(d['folder'])
                 for path, cat, size in rows[:MOST]:
-                    name = os.path.splitext(os.path.basename(path))[0]
-                    songs.append({'id': hashlib.sha1(os.path.relpath(path, d['folder']).lower().encode('utf-8', 'surrogatepass')).hexdigest()[:16], 'key': hashlib.sha1(f'{os.path.basename(path).lower()}|{size}'.encode('utf-8', 'surrogatepass')).hexdigest()[:16],
-                                  'name': tidy(re.sub(r'^\d{1,3}[ ._-]+(?=\D)', '', name.replace('_', ' ')), 200) or name[:200], 'cat': cat or LOOSE, 'path': path})
+                    name, rel = os.path.splitext(os.path.basename(path))[0], os.path.relpath(path, d['folder'])
+                    x = given.get(rel.lower()) or given.get(os.path.basename(path).lower()) or {}
+                    songs.append({'id': hashlib.sha1(rel.lower().encode('utf-8', 'surrogatepass')).hexdigest()[:16], 'key': hashlib.sha1(f'{os.path.basename(path).lower()}|{size}'.encode('utf-8', 'surrogatepass')).hexdigest()[:16],
+                                  'name': x.get('title') or tidy(re.sub(r'^\d{1,3}[ ._-]+(?=\D)', '', name.replace('_', ' ')), 200) or name[:200], 'cat': x.get('cat') or cat or LOOSE, 'in': cat, 'path': path, 'said': x.get('credit', ''), 'gain': x.get('gain', 0.0), 'at': order(rel)})
             except OSError:
                 why = "DungeonClips can't open your music folder right now. Is its drive plugged in?"
         for s in songs:
-            whole, each = paper.get('' if s['cat'] == LOOSE else s['cat'], ('', {}))
-            s['paper'] = each.get(os.path.splitext(os.path.basename(s['path']))[0].lower()) or each.get(s['name'].lower()) or whole
+            s['top'], names, s['paper'] = s['cat'].partition(' / ')[0], (os.path.splitext(os.path.basename(s['path']))[0].lower(), s['name'].lower()), s.pop('said')
+            for c in dict.fromkeys((s['in'], s['in'].partition(' / ')[0])):   # the closest credits.txt goes first
+                whole, each = paper.get(c, ('', {}))
+                s['paper'] = s['paper'] or each.get(names[0]) or each.get(names[1]) or whole
+        songs.sort(key=lambda s: (s['top'] == LOOSE, s['top'].lower(), s['cat'] != s['top'], s['cat'].lower(), s['at']))   # the way you see them is the way they play
         shelf.update(at=time.time(), folder=d['folder'], songs=songs, by={s['id']: s for s in songs}, why=why, more=more)
         return shelf
+
+
+def ruled(d, cat):
+    """The rule and the credit of a playlist. What isn't filled in for a folder inside another one comes from that one."""
+    a, b = d['folders'].get(cat, {}), d['folders'].get(cat.partition(' / ')[0], {})
+    return {k: a.get(k) or b.get(k, '') for k in ('rule', 'credit')}
 
 
 def about(s, d=None):
     """One song with its rule and credit: its own, or the one of its folder, or what credits.txt says."""
     d = d or load()
-    own, whole = d['songs'].get(s['key'], {}), d['folders'].get(s['cat'], {})
-    credit = own.get('credit') or whole.get('credit') or s['paper']
-    return {'id': s['id'], 'title': own.get('title') or s['name'], 'cat': s['cat'], 'credit': credit, 'rule': own.get('rule') or whole.get('rule') or ('credit' if s['paper'] and not own and not whole else ''), 'own': {'rule': own.get('rule', ''), 'credit': own.get('credit', '')}, 'bad': s['id'] in bad}
+    own, whole = d['songs'].get(s['key'], {}), ruled(d, s['cat'])
+    credit = own.get('credit') or whole['credit'] or s['paper']
+    return {'id': s['id'], 'title': own.get('title') or s['name'], 'cat': s['cat'], 'credit': credit, 'rule': own.get('rule') or whole['rule'] or ('credit' if s['paper'] and not own and not any(whole.values()) else ''), 'own': {'rule': own.get('rule', ''), 'credit': own.get('credit', '')}, 'bad': s['id'] in bad}
 
 
 def fine(a):
@@ -180,12 +214,16 @@ def close_row():
             log(e)
 
 
-def put_on(i, back=False):
+def may(i):
     a = about(look()['by'][i])
     if a['rule'] == 'no':
         raise Oops('You said that this song may not play on stream. Change its rule first.')
     if a['rule'] == 'credit' and not a['credit']:
         raise Oops('This song needs a credit. Write down first who made it.')
+
+
+def put_on(i, back=False, want=True):
+    may(i)
     if now['id'] and now['id'] != i and not back:
         been.append(now['id'])
         del been[:-200]
@@ -193,49 +231,117 @@ def put_on(i, back=False):
         bag.remove(i)
     close_row()
     bad.discard(i)
-    tell(id=i, want=True, real=False, again=now['again'] + 1, at=0.0, len=0.0, when=time.time(), why='')
+    tell(id=i, want=want, real=False, again=now['again'] + 1, at=0.0, len=0.0, when=time.time(), why='')
     change(lambda d: d.update(last=i))
 
 
-def turns():
-    """The songs that take turns: the category you picked, without the ones that may not play."""
-    d = load()
-    return [a for a in (about(s, d) for s in look()['songs']) if (not d['category'] or a['cat'] == d['category']) and fine(a)]
+# ---------- THE PLAYLIST THAT'S ON ----------
+def inside(s, name):
+    """Is this song in that playlist? The name of a folder with folders in it means all of those."""
+    return not name or name in (s['cat'], s['top'])
 
 
-def next_song(step=1):
-    """The one that comes after this. With shuffle, every song gets its turn before one comes back."""
-    if step < 0:
-        have = look()['by']
-        while been:
-            i = been.pop()
-            if i in have and fine(about(have[i])):
-                return put_on(i, back=True)
-        return put_on(now['id']) if now['id'] in have else None
-    ids = [a['id'] for a in turns()]
+def turns(d=None):
+    """The only songs that may play by themselves: the ones in the playlist that's on, without the ones that may not play."""
+    d = d or load()
+    return [s['id'] for s in look()['songs'] if inside(s, d['category']) and fine(about(s, d))]
+
+
+def mixed(ids):
+    """What shuffle plays next. Every song gets its turn before one comes back, and it's always long enough to show you what comes."""
+    have = set(ids)
+    bag[:] = [i for i in bag if i in have]
+    while ids and len(bag) < AHEAD:
+        new = random.sample(ids, len(ids))
+        if not bag and now['id'] in have and len(new) > 1:   # that one just had its turn
+            new.remove(now['id'])
+        elif bag and len(new) > 1 and new[0] == bag[-1]:
+            new.append(new.pop(0))
+        bag.extend(new)
+    return bag
+
+
+def beside(ids, step):
+    """The song after or before this one, in the order that you see. Also when this one may not play anymore."""
+    d, have = load(), set(ids)
+    row = [s['id'] for s in look()['songs'] if inside(s, d['category'])]
+    at = row.index(now['id']) if now['id'] in row else -1 if step > 0 else len(row)
+    return next(x for x in (row[(at + step * n) % len(row)] for n in range(1, len(row) + 1)) if x in have)
+
+
+def ahead(most=5):
+    """What comes next, so you can see it."""
+    with line:
+        d, ids = load(), turns()
+        if not ids:
+            return []
+        first = [] if now['id'] else [d['last']] if d['last'] in ids else []   # nothing played yet since DungeonClips opened
+        if d['shuffle']:
+            return (first + [i for i in mixed(ids) if i not in first])[:most]
+        at = ids.index(first[0] if first else beside(ids, 1))
+        return [ids[(at + n) % len(ids)] for n in range(min(most, len(ids)))]
+
+
+def next_song(step=1, want=True):
+    """The one after this, or before it. It's always one of the playlist that's on, and after the last one it starts over."""
+    ids = turns()
     if not ids:
         tell(want=False, real=False, why='')
-        raise Oops('There is no song here that may play. Pick another folder, or fill in the rules of these songs.')
-    if load()['shuffle']:
-        left = [i for i in bag if i in ids]
-        if not left:
-            left = random.sample(ids, len(ids))
-            if len(left) > 1 and left[0] == now['id']:
-                left.append(left.pop(0))
-        bag[:] = left
-        return put_on(left[0])
-    put_on(ids[(ids.index(now['id']) + 1) % len(ids)] if now['id'] in ids else ids[0])
+        raise Oops('There is no song here that may play. Pick another playlist, or fill in the rules of these songs.')
+    if not load()['shuffle']:
+        return put_on(beside(ids, step), want=want)
+    i, have = now['id'], set(ids)
+    if step > 0:
+        return put_on(mixed(ids)[0], want=want)
+    while been:
+        x = been.pop()
+        if x in have and x != i:
+            put_on(x, back=True)
+            if i in have:   # so Next brings you back to it
+                bag.insert(0, i)
+            return
+    put_on(i if i in have else mixed(ids)[0], back=True)
+
+
+def switch(name):
+    """Another playlist. A song that's in both stays on. If not, the first one of the new playlist comes on right away, and it only plays when the music was playing."""
+    if name and name not in {x['name'] for x in lists()}:
+        raise Oops("That playlist isn't there anymore.")
+    ids = turns({**load(), 'category': name})
+    if not ids:
+        raise Oops('No song in that playlist may play yet. Fill in the rules of its songs first.')
+    if name != load()['category']:
+        change(lambda d: d.update(category=name))
+        bag.clear(), been.clear()
+    if now['id'] in ids or not now['id'] and load()['last'] in ids:
+        return tell()
+    put_on(mixed(ids)[0] if load()['shuffle'] else ids[0], back=True, want=now['want'])
+
+
+def lists():
+    """Every playlist with how many songs of it may play, for the buttons."""
+    d, n = load(), {}
+    for s in look()['songs']:
+        ok = fine(about(s, d))
+        for k in dict.fromkeys((s['top'], s['cat'])):
+            n.setdefault(k, {'name': k, 'of': s['top'] if k != s['top'] else '', 'n': 0})['n'] += ok
+    return list(n.values())
 
 
 def press(what, b):
     """One button, from this window or from a phone."""
+    with line:
+        return pressed(what, b)
+
+
+def pressed(what, b):
     if what == 'play':
         if not alive():
             raise Oops('Nothing plays your music yet. Add the music page to OBS, or turn on Play it on this PC.')
-        have, i = look()['by'], now['id'] or load()['last']
-        if i in have and i == now['id'] and i not in bad:
+        i, ids = now['id'] or load()['last'], turns()
+        if i in ids and i == now['id']:
             tell(want=True, why='')
-        elif i in have and fine(about(have[i])):
+        elif i in ids:
             put_on(i)
         else:
             next_song()
@@ -250,16 +356,26 @@ def press(what, b):
     elif what in ('next', 'previous'):
         next_song(1 if what == 'next' else -1)
     elif what == 'song':
-        if str(b['id']) not in look()['by']:
+        s, d = look()['by'].get(str(b['id'])), load()
+        if not s:
             raise Oops("That song isn't in your folder anymore.")
         if not alive():
             raise Oops('Nothing plays your music yet. Add the music page to OBS, or turn on Play it on this PC.')
-        put_on(str(b['id']))
+        may(s['id'])
+        # Which playlist goes on after it? The one you picked it from. His Android app doesn't say which one that is, so there it's the genre of the song itself, and never everything
+        name = b['list'] if isinstance(b.get('list'), str) else d['category'] or s['cat']
+        name = name if inside(s, name) else s['cat']
+        if name != d['category']:
+            change(lambda d: d.update(category=name))
+            bag.clear(), been.clear()
+        put_on(s['id'])
     elif what in ('shuffle', 'repeat'):
         if type(b['on']) is not bool:
             raise ValueError
-        change(lambda d: d.update({what: b['on']}))
-        bag.clear()
+        if load()[what] != b['on']:
+            change(lambda d: d.update({what: b['on']}))
+            if what == 'shuffle':
+                bag.clear(), been.clear()
     elif what == 'vol':
         v = b['vol']
         if type(v) not in (int, float) or not 0 <= v <= 100:
@@ -267,18 +383,14 @@ def press(what, b):
         change(lambda d: d.update(vol=round(v)))
         tell()
     elif what == 'category':
-        c = str(b['cat'])
-        if c and c not in cats():
-            raise Oops("That folder isn't there anymore.")
-        change(lambda d: d.update(category=c))
-        bag.clear()
+        switch(str(b['cat']))
     else:
         return False
     return True
 
 
 def cats():
-    return sorted({s['cat'] for s in look()['songs']}, key=lambda c: (c == LOOSE, c.lower()))
+    return list(dict.fromkeys(s['cat'] for s in look()['songs']))
 
 
 def next_look(after, me, who, look_of):
@@ -306,12 +418,17 @@ def next_look(after, me, who, look_of):
         out = {'n': now['n'], 'yours': mine, 'want': bool(mine and now['want'] and s), 'again': now['again'], 'at': now['at'], 'vol': d['vol'], 'card': d['card'], 'look': look_of(), 'real': now['real'], 'song': None}
         if s:
             a = about(s, d)
-            out['song'] = {k: a[k] for k in ('id', 'title', 'credit')} | {'need': a['rule'] == 'credit'}
+            out['song'] = {k: a[k] for k in ('id', 'title', 'credit')} | {'need': a['rule'] == 'credit', 'gain': s['gain']}
         return out
 
 
 def heard(b):
     """What the player says: it plays, it stopped, the song is over, or it can't play it."""
+    with line:
+        said(b)
+
+
+def said(b):
     if box['id'] != b['me'] or b['id'] != now['id'] or b['again'] != now['again']:
         return
     what, t = b['state'], time.time()
@@ -339,7 +456,7 @@ def heard(b):
         if len(bad) > 20 and what == 'bad':   # it's not the songs
             return tell(want=False, real=False, why="DungeonClips can't play these songs. Are they broken, or protected?")
         try:
-            next_song()
+            next_song(want=now['want'])   # Pause in the last moment of a song stays Pause
         except Oops as e:
             tell(want=False, real=False, why=str(e))
 
@@ -357,7 +474,7 @@ def note(b):
         where, k = 'songs', s['key']
     else:
         where, k = 'folders', str(b['cat'])
-        if k not in cats():
+        if k not in {x['name'] for x in lists()}:
             raise Oops("That folder isn't there anymore.")
 
     def go(d):
@@ -368,10 +485,8 @@ def note(b):
     change(go)
     s = look()['by'].get(now['id'])
     if s and not fine(about(s)) and now['want']:   # you just said that it may not play
-        try:
+        with line, contextlib.suppress(Oops):
             next_song()
-        except Oops:
-            pass
     else:
         tell()
 
@@ -479,9 +594,10 @@ def state(songs=False):
     s = look(30 if songs else 60)
     cur = s['by'].get(now['id'])
     out = {'folder': d['folder'], 'why': s['why'] or now['why'], 'more': s['more'], 'category': d['category'], 'shuffle': d['shuffle'], 'repeat': d['repeat'], 'vol': d['vol'], 'card': d['card'], 'on': box['who'] if alive() else '',
+           'next': [{k: a[k] for k in ('id', 'title', 'cat')} for a in (about(s['by'][i], d) for i in ahead() if i in s['by'])],
            'now': {**about(cur, d), 'want': now['want'], 'real': now['real'], 'at': now['at'] + (t - now['when'] if now['real'] else 0), 'len': now['len']} if cur else None, 'reading': dict(reading), 'file': os.path.join(store.HERE, 'Music for OBS.html'), 'n': len(s['songs'])}
     if songs:
-        out.update(songs=[about(x, d) for x in s['songs']], cats=[{'name': c, **_note(d['folders'].get(c))} for c in cats()])
+        out.update(songs=[about(x, d) for x in s['songs']], cats=[{'name': c, **ruled(d, c)} for c in cats()], lists=lists())
     return out
 
 
@@ -496,11 +612,12 @@ def do(b):
             raise Oops("I can't find that folder.")
         if where and not os.path.isdir(where + '\\'):
             raise Oops("I can't find that folder.")
-        close_row()
-        change(lambda d: d.update(folder=where + '\\' if where.endswith(':') else where, category='', last=''))
-        bag.clear(), been.clear(), bad.clear()
-        tell(id='', want=False, real=False, why='')
-        look(0)
+        with line:
+            close_row()
+            change(lambda d: d.update(folder=where + '\\' if where.endswith(':') else where, category='', last=''))
+            bag.clear(), been.clear(), bad.clear()
+            tell(id='', want=False, real=False, why='')
+            look(0)
     elif what == 'again':
         bad.clear()
         look(0)

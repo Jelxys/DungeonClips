@@ -137,10 +137,13 @@ Good to know:
 
 Click **Music** in the bar on the left, under **Stream**. DungeonClips plays the songs from a folder on your PC, and OBS sends them to your viewers.
 
-1. Press **Pick my music folder**. Folders in it become groups, like `Calm` or `Boss fights`.
+1. Press **Pick my music folder**. Folders in it become playlists, like `Synthwave` or `Lo-Fi`. A folder in a folder is a playlist inside a playlist: `Fantasy`, with `Tavern` and `Battle` in it.
 2. Open OBS, pick the scene, and press **Put it in OBS**. It gets its own slider in OBS. For another scene, pick that one and press it again: it's the same player, so a song never plays two times.
 3. Press play. You don't hear it yourself until you press **I want to hear it too**.
 
+- **Playlists**: click one, and only its songs play. When a song ends, and with next, previous and shuffle, it stays in that playlist until you pick another one. **All music** mixes everything. For a playlist with others in it you can take **All of it**, or only one, like **Tavern**. Your playlist is still on after a restart, and it's the same one on your phone.
+- **Up next** shows the next songs, also with shuffle on. Shuffle plays every song of the playlist once before one comes back.
+- **Search all songs** only looks. It doesn't change what plays. Click a song that you found, and it goes on with the playlist of that song.
 - **What a song needs**: DungeonClips has no music in it, and it can't check what you may use. Look that up, and pick it next to the song or for a whole folder: **No credit needed**, **I have to name the maker** or **Not on stream**. A song that needs a credit shows it the whole time it plays, and it doesn't play before you wrote the credit. **Not on stream** never plays.
 - **Fill in credits from the files** reads what's in the songs themselves. A file `credits.txt` in a folder works too.
 - **The card with the title** has the look of your alert box. You can show it always, for the first 15 seconds, or only when a song needs its credit.
