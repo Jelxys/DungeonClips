@@ -44,7 +44,8 @@ jobs:
         run: |
           cd iphone/out
           [ -d test.xcresult ] && xcrun xcresulttool export attachments --path test.xcresult --output-path pictures && rm -r test.xcresult
-          cat pc.log; ls -R . | head -60
+          xcrun simctl spawn booted log show --last 20m --style compact --predicate 'process == "ClipRemote" AND eventMessage BEGINSWITH "icon "' > app.log 2>&1 || true
+          cat pc.log app.log; ls -R . | head -60
       - uses: actions/upload-artifact@v7
         if: always()
         with:

@@ -47,7 +47,7 @@ final class RemoteTests: XCTestCase {
         see("Be right back")
         picture("2 scenes")
         button("Gameplay").tap()
-        XCTAssert(app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Gameplay' AND label CONTAINS 'on now'")).firstMatch.waitForExistence(timeout: 10))
+        see("Gameplay on now")   // iOS calls a button that's pressed in a switch, so this isn't in buttons
         XCTAssert(get("did").contains(#"["SetCurrentProgramScene", {"sceneName": "Gameplay"}]"#))
         button("Effects").tap()
         see("Snow")
@@ -114,11 +114,16 @@ final class RemoteTests: XCTestCase {
     }
 
     /// iOS says something when the icon changes.
-    func ok() {
-        for a in [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")] {
-            let b = a.alerts.buttons["OK"]
-            if b.waitForExistence(timeout: 6) { b.tap(); return }
+    func ok(line: UInt = #line) {
+        let end = Date().addingTimeInterval(25)
+        while Date() < end {
+            for a in [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")] {
+                let b = a.alerts.buttons["OK"]
+                if b.waitForExistence(timeout: 1) { b.tap(); return }
+            }
         }
+        picture("no new icon")
+        XCTFail("The icon didn't change", line: line)
     }
 
     func test4Looks() {

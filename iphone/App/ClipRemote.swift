@@ -118,6 +118,7 @@ struct Connect: View {
             }
             .padding(20).frame(maxWidth: 560).frame(maxWidth: .infinity)
         }
+        .clipped()   // so the words don't go behind the clock
         .scrollDismissesKeyboard(.interactively)
     }
 
