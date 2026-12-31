@@ -1,12 +1,12 @@
 """The little server behind DungeonClips's window. Only this computer can reach it."""
 import base64, contextlib, ctypes, datetime, hashlib, http.server, json, os, re, shutil, subprocess, sys, threading, time, traceback, urllib.parse, urllib.request, webbrowser
-from . import avatar, chat, deck, editors, faces, feel, fetch, files, film, find, forai, fx, learn, livechat, lively, mash, mirror, moves, phone, post, render, respell, rewards, sharper, sounds, source, speak, stage, stats, store, story, studio, suite, taskbar, thumbs, tricks, tube, update, voices, whole, window, youtube
+from . import avatar, chat, deck, editors, faces, feel, fetch, files, film, find, forai, fx, learn, livechat, lively, mash, mirror, moves, phone, post, render, respell, rewards, sharper, sounds, source, speak, stage, stats, store, story, studio, suite, taskbar, thumbs, tiktok, tricks, tube, update, voices, whole, window, youtube
 
 PORT = int(os.environ.get('CLIPLINE_PORT', 8793))
 ORIGIN = f'http://localhost:{PORT}'
 VIDEO = ('.mp4', '.mkv', '.mov', '.flv', '.ts', '.webm', '.avi')
 Oops = find.Oops
-VERSION = 1234         # the same number is in page.html, as MINE. When both go up, DungeonClips puts the new version to work by itself (update.py)
+VERSION = 1235         # the same number is in page.html, as MINE. When both go up, DungeonClips puts the new version to work by itself (update.py)
 
 # ---------- WORK ----------
 # VODs go one at a time, because each one keeps half of the processor busy. Making and posting has its own line.
@@ -1104,6 +1104,8 @@ def do_settings(b):
         new['channel'] = re.sub(r'^.*twitch\.tv/', '', str(n['channel']).strip()).strip('/@ ')[:25]
         if new['channel'] != store.settings()['channel']:
             new['seen'] = []
+    if 'tiktok' in n:
+        new['tiktok'] = tiktok.clean(n['tiktok'])
     if 'youtube' in n:
         new['youtube'] = youtube.handle(n['youtube'])
     if 'count' in n:
@@ -1365,6 +1367,16 @@ class Page(http.server.BaseHTTPRequestHandler):
             except OSError:   # the window was closed while it was waiting
                 self.close_connection = True
                 return
+        if path == '/livechat/tiktok':   # your TikTok chat, for that window and for the recorder
+            try:
+                out = tiktok.after(int(urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('after', ['-1'])[0]))
+            except ValueError:
+                return self.give(404, b'')
+            try:
+                return self.give(200, json.dumps(out).encode(), 'application/json')
+            except OSError:
+                self.close_connection = True
+                return
         if path == '/onstream/me':   # your avatar, for the preview
             if self.headers.get('Sec-Fetch-Site') not in (None, 'same-origin'):
                 return self.give(403, b'')
@@ -1575,7 +1587,7 @@ def dress():
 
 def main():
     if '--check' in sys.argv:   # the version that's open wants to know if this one works
-        return
+        return update.keep_settings(VERSION)
     take = update.taken()
     if '--quiet' in sys.argv and store.DATA == store.HERE:
         sys.exit('A test copy needs its own folder. Set CLIPLINE_DATA first.')
@@ -1596,6 +1608,7 @@ def main():
         if not ours:
             return say(f'Another program is using the address that DungeonClips needs ({PORT}). Restarting the computer usually fixes that.')
     if server:
+        update.keep_settings(VERSION)
         for v in store.vods():   # pick up what was cut off last time
             retime(v)
             tidy_up(v)
@@ -1614,7 +1627,7 @@ def main():
         for job in (worker, watcher, sounds.measure, lambda: chat.keep_all(log), lambda: update.look(VERSION, log), *([lambda: fetch.newer(VERSION, log)] if fetch.REPO else [])):
             threading.Thread(target=job, daemon=True).start()
         studio.log = log
-        speak.log = sharper.log = forai.log = deck.log = stage.log = log
+        speak.log = sharper.log = forai.log = deck.log = stage.log = tiktok.log = log
         rewards.start(log)
         phone.start(log)
         livechat.start(ORIGIN + '/', log)

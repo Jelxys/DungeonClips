@@ -1,9 +1,9 @@
-"""Your live chat in a small window that stays on top of your game. chatpop.py is that window, and livechat.html is what's in it."""
+"""Your live chat, from Twitch and from TikTok, in a small window that stays on top of your game. chatpop.py is that window, and livechat.html is what's in it."""
 import os, subprocess, sys, threading, time
-from . import chatpop, store
+from . import chatpop, store, tiktok
 from .find import Oops
 
-LOOK = {'size': 16, 'back': 55, 'lock': False, 'times': False, 'badges': True, 'fade': 0}
+LOOK = {'size': 16, 'back': 55, 'lock': False, 'times': False, 'badges': True, 'logos': True, 'fade': 0}
 turn = threading.Condition()
 now = {'n': 1, 'why': '', 'nokey': False, 'is': None, 'address': ''}
 log = lambda e: None
@@ -15,7 +15,7 @@ def look():
 
 
 def state():
-    return {'open': bool(chatpop.find(now['address'])), 'channel': store.settings()['channel'], 'look': look(), 'why': now['why'], 'nokey': now['nokey']}
+    return {'open': bool(chatpop.find(now['address'])), 'channel': store.settings()['channel'], 'look': look(), 'why': now['why'], 'nokey': now['nokey'], 'tiktok': {**tiktok.state(), 'guess': tiktok.guess()}}
 
 
 def save(**new):
@@ -31,12 +31,12 @@ def next_look(after):
         if after >= 0:
             turn.wait_for(lambda: now['n'] != after, 20)
         n = now['n']
-    return {'n': n, 'channel': store.settings()['channel'].lower(), 'look': look()}
+    return {'n': n, 'channel': store.settings()['channel'].lower(), 'tiktok': tiktok.name(), 'look': look()}
 
 
 def open_it():
-    if not store.settings()['channel']:
-        raise Oops('Put your Twitch name in Settings first, so DungeonClips knows which chat is yours.')
+    if not store.settings()['channel'] and not tiktok.name():
+        raise Oops('Put in your Twitch name in Settings, or your TikTok name right here, so DungeonClips knows which chat is yours.')
     now['why'] = ''
     p = subprocess.Popen([sys.executable, chatpop.__file__, now['address'], os.path.join(store.SAVES, 'window chat'), '--parent', str(os.getpid()), *(['--lock'] if look()['lock'] else [])])
     now['is'] = p
@@ -78,10 +78,16 @@ def do(b):
         for k, low, high in (('size', 10, 40), ('back', 0, 100), ('fade', 0, 600)):
             if k in n:
                 new[k] = round(min(high, max(low, float(n[k]))))
-        for k in ('times', 'badges'):
+        for k in ('times', 'badges', 'logos'):
             if k in n:
                 new[k] = bool(n[k])
         save(**new)
+    elif what == 'tiktok':
+        name = tiktok.clean(b['name'])
+        if name and not tiktok.NAME.fullmatch(name):
+            raise Oops('That isn\'t a TikTok name. It\'s the part after the @, with letters, numbers, dots and underscores.')
+        store.save_settings(tiktok=name)
+        save()   # an open chat window hears about it right away
     elif what == 'nokey':
         now['nokey'] = True
     elif what != 'state':
@@ -100,7 +106,7 @@ def start(address, log_):
                 break
             time.sleep(.1)
         try:
-            if store.settings()['livechat'].get('open') and store.settings()['channel']:
+            if store.settings()['livechat'].get('open') and (store.settings()['channel'] or tiktok.name()):
                 open_it()
         except Exception as e:
             log(e)

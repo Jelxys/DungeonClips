@@ -79,6 +79,7 @@ This is a version for one streamer, The DM (twitch.tv/the_dungeon_master_). Nebb
 | `parts/window.py` | DungeonClips's own window that screen capture can't see |
 | `parts/taskbar.py` | DungeonClips's own name and logo in the taskbar, also when it's pinned |
 | `parts/chatpop.py`, `parts/livechat.py`, `parts/livechat.html` | The live chat on top of the game: the window, what steers it, and the chat |
+| `parts/tiktok.py` | The chat of a TikTok LIVE, for the live chat, the phone and Jelx Recorder. It opens the public page without a window and reads the messages that the page gets |
 | `parts/update.py` | Puts a new version to work while the window stays open |
 | `parts/fetch.py` | Gets new versions from the internet. Only in a version for one streamer, that has an address in `parts/start.json` |
 | `parts/store.py` | Settings and saving. `DEFAULTS` has every setting |
@@ -136,4 +137,4 @@ Then open `http://localhost:8850`. If the streamer made their own venv, Python i
 
 Don't post to Buffer or YouTube as a test. Those posts are real. For a test copy, set `CLIPLINE_GOOGLE`, `CLIPLINE_GOOGLE_LOGIN` and `CLIPLINE_GOOGLE_AUTH` to a fake one on this PC, and never copy `saves/google.key`. `CLIPLINE_OBSEXE` is the program that uploads wait for.
 
-Twitch and VTube Studio are real too. For a test copy, set `CLIPLINE_TWITCH`, `CLIPLINE_TWITCH_LOGIN`, `CLIPLINE_TWITCH_LIVE`, `CLIPLINE_ALERTS` and `CLIPLINE_VTS` to an address that nobody answers, like `http://127.0.0.1:1`. `CLIPLINE_SEE=1` lets a capture see the chat window of a test copy.
+Twitch and VTube Studio are real too. For a test copy, set `CLIPLINE_TWITCH`, `CLIPLINE_TWITCH_LOGIN`, `CLIPLINE_TWITCH_LIVE`, `CLIPLINE_ALERTS` and `CLIPLINE_VTS` to an address that nobody answers, like `http://127.0.0.1:1`. `CLIPLINE_SEE=1` lets a capture see the chat window of a test copy. `CLIPLINE_TIKTOK` is the address of a pretend TikTok, and `CLIPLINE_TIKTOK_WAIT` the seconds between two looks at it. TikTok answers 403 for a while when it gets asked a lot, so don't test with the real one more than you need.

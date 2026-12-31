@@ -120,7 +120,7 @@ The **Rewards** tab plays sounds, pictures and words for Twitch channel points, 
 
 - **Suite**, **Sharper pictures**: makes small emotes and logos clean. 45 MB.
 - **Voices**: reads chat messages in clips out loud. Windows voices work right away. **AI voices** are 7 to 11 GB, fast with an NVIDIA card and slow without one, and they can go on another drive. A voice may only be copied when that person said yes.
-- **Live chat**: chat on top of the game, and viewers can't see it. The game has to run borderless.
+- **Live chat**: chat from Twitch and TikTok on top of the game, each message with its logo, and viewers can't see it. The game has to run borderless. For TikTok, ask for their TikTok name and type it in there. It needs no login. Don't type a name that you guessed.
 - **Studio**: controls OBS from the program. **Go live** there is real, so don't press it as a test.
 - **Music** and **Overlays**, under **Stream**: songs from a folder of their own with the credits on stream, weather over the stream, and an avatar of pictures. **Put it in OBS** adds each one to the scene that's on. There's no download, and no music in it.
 - **Phone remote**, in the Studio: change scenes, play music, start the weather, move the avatar, and read chat and alerts from a phone. It works with Stream Remote, the Android app of The DM, 1.0 and 1.1. How to move everything over is in `BRING YOUR OWN SETUP.md`.
@@ -160,6 +160,7 @@ For this channel: start a clip where the scene starts, and not at the punchline.
 ## Updates, backup and taking it off
 
 - **Updates come by themselves.** Jelxys pushes a new version to https://github.com/Jelxys/DungeonClips, and DungeonClips looks there every 3 hours while it's open, and not while they're live. It tries the new version in a folder of its own first, and starts it when nobody touches the window for 20 seconds. Clips and settings stay. If it doesn't start, the old one goes back.
+- **Before every new version, all settings get copied** to `saves\before 1235`, with the number of the new version. Is something different after an update? Close DungeonClips, and copy the `.json` file that it's about from there to `saves`. Look first which one it is, and keep the one that's there now next to it. When an update replaced a paper like this one, the old paper is in there too.
 - **Settings**, **Updates** has a switch for that, and **Look now**. Tell The DM about it, because it means that Jelxys can change the program on this PC. With the switch off, they can press **Look now** when they want one.
 - Sometimes it says that a version needs the new setup. Then get it from https://github.com/Jelxys/DungeonClips/releases/latest, close DungeonClips, and run it.
 - **Did you change the code here?** An update puts the new `parts` folder over it. The old one is kept in `saves`, in `parts before` with the date. Tell Jelxys about the change, so it can go in the next version.

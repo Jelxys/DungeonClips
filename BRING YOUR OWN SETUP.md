@@ -63,7 +63,7 @@ Jelxys's AI has read the source of **Stream Remote Portable** (Windows 1.0 and 1
 | 1.1: the credits of each song | Next to the song, for a whole folder, from the file itself, or in a `credits.txt` | Credits for your video: a list of what played, for under a YouTube video |
 | 1.1: Avatar Studio, with two wardrobes | **Stream**, **Overlays**, **Avatar of pictures** | As many outfits as you like. Each one has four pictures: normal, talking, eyes closed, and both. One is enough |
 | 1.1: nine weather effects of 30 seconds | **Overlays**, **Weather** | Same nine kinds, 5 to 120 seconds, and a viewer can start one with channel points |
-| 1.1: chat and alerts on the phone, only to read | **Phone remote**, tick **Read my chat** and **See my newest alerts** | Alerts need the Twitch login in **Rewards** |
+| 1.1: chat and alerts on the phone, only to read | **Phone remote**, tick **Read my chat** and **See my newest alerts** | Alerts need the Twitch login in **Rewards**. For TikTok chat, their TikTok name goes in **Live chat** |
 | No way to start or stop the stream | The same | That was a good rule, so it stayed |
 
 ## 3. Change over
@@ -110,6 +110,8 @@ The Android app doesn't have an **Actions** page yet. Use the browser page for t
 ## 5. The Android app: what you can add
 
 Nothing has to change in the app. 1.0 works with the six calls it knows, and 1.1 with its four new ones, `/api/toolkit/music`, `/api/toolkit/avatar`, `/api/toolkit/chat` and `/api/toolkit/alerts`. For more, DungeonClips has two new calls and some more words in the status. The app skips words that it doesn't know, so an old app and a new PC go together.
+
+The chat is Twitch and TikTok together. Every message of `/api/toolkit/chat` has `site`, and that's `twitch` or `tiktok`. The app of The DM shows the messages of both, and doesn't know that word yet. To see where somebody is, show a small logo in front of the name for each `site`. The phone page of DungeonClips does that already.
 
 Everything goes to `https://<PC>:8392`, with the same code text (`address|fingerprint|code`), the same check of the certificate, and `Authorization: Bearer <token>`.
 

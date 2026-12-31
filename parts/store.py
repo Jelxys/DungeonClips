@@ -22,6 +22,7 @@ DEFAULTS = {
     'about': '',              # anything Claude should know about you and your stream
     'hide': False,            # its own window, that doesn't show on screen capture
     'channel': '',            # your Twitch name, for finding new VODs
+    'tiktok': '',             # your TikTok name, for the chat of your TikTok LIVE. Empty means that nothing looks at TikTok
     'login': '',              # the browser whose Twitch login gets borrowed for Twitch links, like firefox. Empty is off
     'youtube': '',            # your YouTube name, the part after youtube.com/@
     'thumbs': True,           # make a thumbnail for every clip that gets downloaded or posted

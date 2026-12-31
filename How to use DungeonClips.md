@@ -129,7 +129,7 @@ Good to know:
 - The palette at the top changes how it looks on that phone: **Nebula clouds** and **Nebbi nebula** in Nebbi's style, Jelx purple, Misty valley, and the blue and dark ones. **Like my PC** takes the look of DungeonClips. In the iPhone app, the icon changes with it.
 - It only works at home, on a network that Windows calls **Private**. Nothing goes over the internet.
 - **My avatar** moves your model in VTube Studio when that's connected, or else your avatar of pictures. In VTube Studio, a mood is one of your expressions. The phone only takes off what the phone put on, so your glasses stay on, and so does what a viewer just redeemed.
-- **Read my chat** is only for reading. Your phone can't write in it, and messages that a moderator took away are gone there too.
+- **Read my chat** shows Twitch and TikTok together, each with its logo. It's only for reading. Your phone can't write in it, and messages that a moderator took away are gone there too.
 - **coming up** on a scene means that the transition is playing.
 - It doesn't use your graphics card, and next to nothing of your processor.
 
@@ -314,13 +314,17 @@ Is Streamer.bot open on this PC? Then DungeonClips connects to it by itself. You
 
 ## Live chat on top of your game
 
-**Live chat**, on the left, opens your Twitch chat in its own small window. It stays on top of your game, and it never takes the mouse or keyboard away from it.
+**Live chat**, on the left, opens your chat from Twitch and TikTok together, in its own small window. It stays on top of your game, and it never takes the mouse or keyboard away from it.
 
 - **Viewers never see it.** OBS, Discord and screenshots can't record this window, so your chat isn't on stream twice.
 - **Move and size it**: drag the top bar, and pull any edge to make it bigger or smaller. **A-** and **A+** change the size of the text. It remembers its place.
 - **Lock it** before you play. Then the mouse goes right through it to your game. **Ctrl+Alt+C** locks and unlocks it, also in the middle of a game.
 - **Background** goes from only text to a solid dark box. You can also let messages fade away, and show the time or hide the badges.
 - **Can't see it over a game?** Set the game to **Borderless** or **Windowed fullscreen** in its video settings. A game in real Fullscreen can take over the whole screen, and then no window can be on top.
+- **Logos**: every message starts with the logo of Twitch or TikTok, so you see where somebody is. You can switch the logos off.
+- **TikTok**: type your TikTok name in **Live chat**, once. When you go live there, the chat comes by itself, with gifts and new followers. It needs no login and no other program or website. The note in the top bar of the chat window is bright when TikTok is connected.
+- For that, DungeonClips opens the page of your live as a guest, without a window. Only while you're live and look at your chat, that takes about 270 MB of memory and very little of your processor. It plays no video.
+- TikTok has no official way for this. When they change their page, the TikTok chat can stop until there's a new version. Your Twitch chat goes on.
 - It only shows chat. You can't type in it. It needs DungeonClips to stay open, and it comes back by itself if it was open when you closed DungeonClips.
 
 ## The editor
@@ -598,6 +602,7 @@ For YouTube videos and everything that isn't a clip. Your own files stay where t
 - **Take this VOD off the list** clears its clips from DungeonClips, and it tells you how much space that frees up. The ones you downloaded stay.
 - If you add a VOD you already have, DungeonClips opens that one. Press **Resample** for more moments from it.
 - When you close DungeonClips, everything it was still doing stops too.
+- **An update never changes your settings.** To be extra safe, DungeonClips copies all of them before every new version, to `saves\before` with the number of that version.
 - **Updates go in by themselves, and the window stays open.** When there is a new version, DungeonClips tries it out first. It goes in when you don't touch DungeonClips for 20 seconds, and you come back to the same spot. It takes a few seconds.
 - **Update now** at the bottom does it right away. **Update waits** means that DungeonClips is still busy with something, like making a video. While your redeems are on in OBS or VTube Studio, it only updates when you press the button.
 - If a new version doesn't work, the one you have just goes on. New versions come from github.com/Jelxys/DungeonClips. DungeonClips looks there every 3 hours, and not while you're live. **Updates** in Settings has a switch for that, and a button to look right now.

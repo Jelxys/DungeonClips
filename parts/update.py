@@ -4,7 +4,7 @@ When there are new files in this folder, DungeonClips sees the new number in app
 old one, and the old one only stops when the new one answers. If the new one doesn't start, the old one just goes on.
 Nothing gets downloaded here. It only looks at the files that are in this folder already. fetch.py can put them there.
 """
-import contextlib, ctypes, glob, json, os, re, subprocess, sys, threading, time, urllib.request
+import contextlib, ctypes, filecmp, glob, json, os, re, shutil, subprocess, sys, threading, time, urllib.request
 from . import store
 
 PARTS = os.path.join(store.HERE, 'parts')
@@ -37,6 +37,28 @@ def works(here=store.HERE, env=None):
         with open(p, encoding='utf-8') as f:
             compile(f.read(), p, 'exec')
     return subprocess.run([sys.executable, os.path.join(here, os.path.basename(PROGRAM)), '--check'], cwd=here, env=env, timeout=90, creationflags=0x08000000).returncode == 0
+
+
+def keep_settings(version):
+    """A copy of all your settings from right before this version, in saves/before 1235 for example. An update never changes them, and this is there in case something goes wrong anyway.
+    It happens one time for each version. fetch.py tries a new version in saves/new version before it replaces anything, so then the papers in the folder are still the old ones, and those get kept too."""
+    trying = os.path.basename(store.HERE) == 'new version' and os.path.basename(os.path.dirname(store.HERE)) == 'saves'
+    saves = os.path.dirname(store.HERE) if trying else store.SAVES
+    to = os.path.join(saves, f'before {version}')
+    if os.path.exists(to) or not os.path.exists(os.path.join(saves, 'settings.json')):   # it's there already, or there's nothing to keep yet
+        return
+    try:
+        shutil.rmtree(to + '.new', ignore_errors=True)
+        os.makedirs(to + '.new')
+        for p in glob.glob(os.path.join(glob.escape(saves), '*.json')):
+            shutil.copy2(p, to + '.new')
+        for p in glob.glob(os.path.join(glob.escape(store.HERE), '*.md')) if trying else ():   # somebody's AI can have written in these
+            old = os.path.join(os.path.dirname(saves), os.path.basename(p))
+            if os.path.exists(old) and not filecmp.cmp(p, old, shallow=False):
+                shutil.copy2(old, to + '.new')
+        os.replace(to + '.new', to)
+    except OSError:   # a full disk is no reason not to start
+        pass
 
 
 def look(version, log):

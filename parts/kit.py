@@ -1,12 +1,12 @@
 """What the phone remote gets besides OBS: your music, your avatar, the weather, your chat and the latest alerts. phone.py lets the phones in, and this answers them.
 
 Everything is off until you tick it on this PC. The four addresses and the words in them are the ones that The DM's Stream Remote 1.1 asks for, so his Android app works with it. Don't change those.
-Chat and alerts are only for reading. Chat gets followed without a login, and only while a phone looks at it.
+Chat and alerts are only for reading. Chat gets followed without a login, and only while a phone looks at it. It's Twitch and TikTok together, and site says which one a message is from.
 """
 import collections, os, random, re, threading, time
 from websockets.exceptions import WebSocketException
 from websockets.sync.client import connect
-from . import alerts, avatar, deck, moves, rewards, stage, store
+from . import alerts, avatar, deck, moves, rewards, stage, store, tiktok
 from .find import Oops
 
 IRC = os.environ.get('CLIPLINE_IRC', 'wss://irc-ws.chat.twitch.tv:443')   # only changed when testing
@@ -52,7 +52,7 @@ def took(row):
         act = re.fullmatch('\x01ACTION (.*)\x01', text)
         text = plain(act[1] if act else text)[:500]
         if who and text:
-            lines.append({'id': tags.get('id') or f'{time.time():.3f}', 'login': who.lower(), 'user': plain(tags.get('display-name') or who)[:60] or who, 'text': text, 'time': time.strftime('%H:%M')})
+            lines.append({'id': tags.get('id') or f'{time.time():.3f}', 'login': who.lower(), 'user': plain(tags.get('display-name') or who)[:60] or who, 'text': text, 'time': time.strftime('%H:%M'), 't': time.time(), 'site': 'twitch'})
     elif what == 'CLEARCHAT':   # somebody was timed out, or a mod cleared the chat
         keep = [x for x in lines if text and x['login'] != text.lower()]
         lines.clear()
@@ -107,15 +107,23 @@ def hear():
 
 
 def chat():
-    name = store.settings()['channel']
-    if not name:
+    name, other = store.settings()['channel'], tiktok.want()
+    if not name and not other:
         return {'success': True, 'enabled': False, 'connected': False, 'channel': '', 'message': 'Put your Twitch name in the settings of DungeonClips first.', 'messages': []}
-    with turn:
-        ears['asked'] = time.time()
-        if not ears['thread']:
-            ears['thread'] = threading.Thread(target=hear, daemon=True)
-            ears['thread'].start()
-    return {'success': True, 'enabled': True, 'connected': ears['on'], 'channel': name, 'message': '' if ears['on'] else 'Connecting to your chat.', 'messages': [{k: x[k] for k in ('id', 'time', 'user', 'text')} for x in list(lines)]}
+    if name:
+        with turn:
+            ears['asked'] = time.time()
+            if not ears['thread']:
+                ears['thread'] = threading.Thread(target=hear, daemon=True)
+                ears['thread'].start()
+    all_ = list(lines) if name else []
+    if other:
+        with tiktok.turn:
+            theirs = list(tiktok.lines)
+        all_ = sorted(all_ + [{'id': f"t{x['id'] or x['n']}", 'user': x['user'], 'text': x.get('what') or x['text'] or '(an emote)', 'time': time.strftime('%H:%M', time.localtime(x['t'])), 't': x['t'], 'site': 'tiktok'} for x in theirs], key=lambda x: x['t'])[-80:]
+    t = tiktok.state()
+    words = '' if name and ears['on'] or t['is'] == 'on' else 'Connecting to your chat.' if name else t['say']
+    return {'success': True, 'enabled': True, 'connected': bool(name and ears['on'] or t['is'] == 'on'), 'channel': name or t['name'], 'message': words, 'messages': [{k: x[k] for k in ('id', 'time', 'user', 'text', 'site')} for x in all_]}
 
 
 def events():
