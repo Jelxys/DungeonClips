@@ -80,9 +80,20 @@ The first VOD takes longer, because DungeonClips downloads its two listening pro
 - A private video doesn't open. Set it to Unlisted, or download it in YouTube Studio and pick the file.
 - YouTube says no to a download now and then. DungeonClips tries again by itself. If it still doesn't work, wait a few minutes.
 
+## The bar on the left
+
+Everything sits in four folders:
+
+- **Make**: Import, Edit, Mash, Video and Archive.
+- **Post**: Calendar and Later.
+- **Stream**: Studio, Live chat, Rewards, Music, Overlays and Suite.
+- **My stuff**: Voices, People and My style.
+
+Click the name of a folder to close or open it. **Smaller bar**, at the bottom, leaves only the four folders, and a click on one shows what's in it. In a small window the bar gets small by itself, until you pick a size.
+
 ## The Studio: OBS in DungeonClips
 
-Click **Studio** in the bar on the left. It's your own OBS, with your scenes and your plugins, and you control it from here.
+Click **Studio** in the bar on the left, under **Stream**. It's your own OBS, with your scenes and your plugins, and you control it from here.
 
 - **Open OBS** starts it hidden, next to the clock. If OBS is open already, the Studio finds it. If OBS asks about safe mode, pick **Normal Mode**, or your plugins stay off.
 - **Scenes**: click one to switch to it. With **Studio mode** on, you pick the next one first, and **Show it** puts it on your stream.
@@ -95,9 +106,62 @@ Click **Studio** in the bar on the left. It's your own OBS, with your scenes and
 - Your stream doesn't need DungeonClips. When DungeonClips closes, OBS goes on, and the Studio finds it again later.
 - The preview only runs while you look at this tab.
 
+## Your phone as a remote
+
+Change scenes, play your music, make it snow, move your avatar, read your chat, turn effects on and off, mute sounds and start Streamer.bot actions from your phone, also while you stream. It's off until you turn it on.
+
+1. Click **Studio**, and then **Phone remote**. Turn the switch on.
+2. The first time, Windows can ask if **Python** may use your network. That's DungeonClips. Tick **Private networks** and press **Allow access**.
+3. Put your phone on the same Wi-Fi as your PC, and scan the code with its camera. Your phone warns you one time, because your PC made its own certificate. On Android, tap **Advanced** and then **Proceed**. On iPhone, tap **Show Details** and then **visit this website**.
+4. On the right, tick what your phone may do. The first time, all your scenes are ticked, and nothing else. For those, OBS has to be open. **My music**, **Weather over my stream**, **My avatar**, **Read my chat** and **See my newest alerts** work without it.
+
+There are two ways to open it on your phone:
+
+- **Browser** works on every phone, and you install nothing. On an iPhone, Safari can forget your phone when you don't use it for a week. Then you scan a new code.
+- **App** is for Clip Remote on an iPhone, and for Stream Remote on Android, the app that The DM made. An app checks the certificate of your PC by itself, so there's no warning, and it remembers your PC. Clip Remote isn't in the App Store. How to put it on your iPhone is at https://github.com/Jelxys/DungeonClips/tree/main/iphone.
+
+Good to know:
+
+- A code works one time, for five minutes. You can connect 8 phones.
+- **Take off**, next to a phone, stops it right away. So does the switch.
+- Your phone only gets what you ticked. It can't start or stop your stream, and it never gets a password. Every scene collection in OBS has its own ticks.
+- When you rename something in OBS, tick it again.
+- The palette at the top changes how it looks on that phone: **Nebula clouds** and **Nebbi nebula** in Nebbi's style, Jelx purple, Misty valley, and the blue and dark ones. **Like my PC** takes the look of DungeonClips. In the iPhone app, the icon changes with it.
+- It only works at home, on a network that Windows calls **Private**. Nothing goes over the internet.
+- **My avatar** moves your model in VTube Studio when that's connected, or else your avatar of pictures. In VTube Studio, a mood is one of your expressions. The phone only takes off what the phone put on, so your glasses stay on, and so does what a viewer just redeemed.
+- **Read my chat** shows Twitch and TikTok together, each with its logo. It's only for reading. Your phone can't write in it, and messages that a moderator took away are gone there too.
+- **coming up** on a scene means that the transition is playing.
+- It doesn't use your graphics card, and next to nothing of your processor.
+
+## Music for your stream
+
+Click **Music** in the bar on the left, under **Stream**. DungeonClips plays the songs from a folder on your PC, and OBS sends them to your viewers.
+
+1. Press **Pick my music folder**. Folders in it become groups, like `Calm` or `Boss fights`.
+2. Open OBS, pick the scene, and press **Put it in OBS**. It gets its own slider in OBS. For another scene, pick that one and press it again: it's the same player, so a song never plays two times.
+3. Press play. You don't hear it yourself until you press **I want to hear it too**.
+
+- **What a song needs**: DungeonClips has no music in it, and it can't check what you may use. Look that up, and pick it next to the song or for a whole folder: **No credit needed**, **I have to name the maker** or **Not on stream**. A song that needs a credit shows it the whole time it plays, and it doesn't play before you wrote the credit. **Not on stream** never plays.
+- **Fill in credits from the files** reads what's in the songs themselves. A file `credits.txt` in a folder works too.
+- **The card with the title** has the look of your alert box. You can show it always, for the first 15 seconds, or only when a song needs its credit.
+- **Credits for your video** has every song that played in your last stream, with the time and the credit. Copy it, and put it under your YouTube video.
+- **Play it on this PC** is for trying it out. When OBS takes over, the music pauses first, so nothing starts on stream by surprise.
+
+## Overlays: weather, and an avatar of pictures
+
+Click **Overlays** in the bar on the left, under **Stream**.
+
+**Weather** goes over your whole stream: snow, rain, fire, starlight, northern lights, a blizzard, a thunderstorm, a wildfire or confetti. Press **Put it in OBS** one time, and put it at the top of your sources. Click one to start it. It stops by itself after 30 seconds, or how long you want. Viewers can start one with a channel point reward: see **Weather** in the Rewards tab. The lightning is soft and never quick, because hard flashes make some people ill.
+
+**Avatar of pictures** is for when you don't have a model. One picture is enough. With a second one where your mouth is open, it talks when you talk, and with two more it blinks. Pick your microphone, and pull the line to where talking starts. It uses the sound meter of OBS, so DungeonClips never listens to your microphone. It has moods, looks and moves, and you can have more outfits.
+
+**Do you use VTube Studio?** Nothing changes there. This avatar is a separate one, and it never touches your model.
+
+**What it costs:** in a test with OBS, the music and the weather together took at most a fifth of one processor core, and OBS needed the same time for every frame as before. Weather only draws while there is some.
+
 ## The Suite: all your streaming tools
 
-Click **Suite** in the bar on the left. Every tool is a tile, and a click opens it.
+Click **Suite** in the bar on the left, under **Stream**. Every tool is a tile, and a click opens it.
 
 To add one, press **Add a tool** and put a shortcut in the folder that opens. The comment in the shortcut's properties is the text under the name. To take one off, delete its shortcut there. That never removes the program.
 
@@ -219,6 +283,7 @@ The **Rewards** tab has all your channel point rewards from Twitch: the price, t
 - **Sound**: any sound from your sound list, or one from your PC. Every reward has its own volume.
 - **Picture**: an emote, or your own picture, GIF or video. In the words, `{name}`, `{reward}` and `{cost}` get filled in.
 - **VTube Studio**: pick one of DungeonClips's moves, one of your hotkeys, a face, one of your VTube Studio effects, or an item. Most of them stop by themselves after a number of seconds, and you can change that number. Your avatar always goes back to where it was. You can also turn expressions on and off yourself, under **Your avatar right now**.
+- **Weather**: snow, rain, fire and more over your whole stream. Put the weather in OBS first, in the **Overlays** tab. When two viewers pick one, the second one waits for the first.
 - **Made on Twitch**: Twitch only lets a program change rewards that it made itself. The older ones can have a sound, a picture and your avatar right away. For the price, the name and the Twitch switch, press **Move it to DungeonClips**. You delete the old one on Twitch, and DungeonClips makes the same one again.
 - **Let me give the points back**: with this on, redeems wait until you press **Done** or **Give the points back** under **Latest**.
 - The little icon of a reward can only be changed on Twitch. **Change its icon** opens that page.
@@ -249,13 +314,17 @@ Is Streamer.bot open on this PC? Then DungeonClips connects to it by itself. You
 
 ## Live chat on top of your game
 
-**Live chat**, on the left, opens your Twitch chat in its own small window. It stays on top of your game, and it never takes the mouse or keyboard away from it.
+**Live chat**, on the left, opens your chat from Twitch and TikTok together, in its own small window. It stays on top of your game, and it never takes the mouse or keyboard away from it.
 
 - **Viewers never see it.** OBS, Discord and screenshots can't record this window, so your chat isn't on stream twice.
 - **Move and size it**: drag the top bar, and pull any edge to make it bigger or smaller. **A-** and **A+** change the size of the text. It remembers its place.
 - **Lock it** before you play. Then the mouse goes right through it to your game. **Ctrl+Alt+C** locks and unlocks it, also in the middle of a game.
 - **Background** goes from only text to a solid dark box. You can also let messages fade away, and show the time or hide the badges.
 - **Can't see it over a game?** Set the game to **Borderless** or **Windowed fullscreen** in its video settings. A game in real Fullscreen can take over the whole screen, and then no window can be on top.
+- **Logos**: every message starts with the logo of Twitch or TikTok, so you see where somebody is. You can switch the logos off.
+- **TikTok**: type your TikTok name in **Live chat**, once. When you go live there, the chat comes by itself, with gifts and new followers. It needs no login and no other program or website. The note in the top bar of the chat window is bright when TikTok is connected.
+- For that, DungeonClips opens the page of your live as a guest, without a window. Only while you're live and look at your chat, that takes about 270 MB of memory and very little of your processor. It plays no video.
+- TikTok has no official way for this. When they change their page, the TikTok chat can stop until there's a new version. Your Twitch chat goes on.
 - It only shows chat. You can't type in it. It needs DungeonClips to stay open, and it comes back by itself if it was open when you closed DungeonClips.
 
 ## The editor
@@ -533,6 +602,7 @@ For YouTube videos and everything that isn't a clip. Your own files stay where t
 - **Take this VOD off the list** clears its clips from DungeonClips, and it tells you how much space that frees up. The ones you downloaded stay.
 - If you add a VOD you already have, DungeonClips opens that one. Press **Resample** for more moments from it.
 - When you close DungeonClips, everything it was still doing stops too.
+- **An update never changes your settings.** To be extra safe, DungeonClips copies all of them before every new version, to `saves\before` with the number of that version.
 - **Updates go in by themselves, and the window stays open.** When there is a new version, DungeonClips tries it out first. It goes in when you don't touch DungeonClips for 20 seconds, and you come back to the same spot. It takes a few seconds.
 - **Update now** at the bottom does it right away. **Update waits** means that DungeonClips is still busy with something, like making a video. While your redeems are on in OBS or VTube Studio, it only updates when you press the button.
 - If a new version doesn't work, the one you have just goes on. New versions come from github.com/Jelxys/DungeonClips. DungeonClips looks there every 3 hours, and not while you're live. **Updates** in Settings has a switch for that, and a button to look right now.

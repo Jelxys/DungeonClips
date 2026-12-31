@@ -45,13 +45,35 @@ def put(a, b):
     os.replace(a, b)
 
 
+# what the PC shares besides OBS, in the same words as parts/kit.py
+class Nope(Exception):
+    def __init__(self, status, words):
+        super().__init__(words)
+        self.status = status
+
+
+kits = {'music': {'success': True, 'currentId': 't1', 'currentTitle': 'Tavern night', 'currentCredit': 'Somebody, CC BY', 'playing': True, 'requestedPlaying': True, 'shuffle': False, 'repeat': True, 'playerConnected': True, 'volume': 60, 'category': '', 'categories': ['Calm', 'Fights'],
+                  'tracks': [{'id': 't1', 'title': 'Tavern night', 'category': 'Calm', 'credit': 'Somebody, CC BY'}, {'id': 't2', 'title': 'Dragon', 'category': 'Fights', 'credit': ''}], 'message': ''},
+        'avatar': {'success': True, 'mood': 'Happy', 'look': '', 'wardrobe': '', 'gesture': '', 'gesturing': False, 'voiceActive': False, 'moods': ['Neutral', 'Happy', 'Angry'], 'gestures': ['Wave', 'Jump'], 'looks': [], 'wardrobes': [], 'effects': ['Rain', 'Fog'], 'effect': '', 'effectActive': False,
+                   'effectRemainingMs': 0, 'kind': 'pictures', 'message': ''},
+        'chat': {'success': True, 'enabled': True, 'connected': True, 'channel': 'test', 'message': '', 'messages': [{'id': '1', 'time': '20:01', 'user': 'Ann', 'text': 'Hello from Twitch', 'site': 'twitch'}, {'id': '2', 'time': '20:02', 'user': 'Bob', 'text': 'Hello from TikTok', 'site': 'tiktok'}]},
+        'alerts': {'success': True, 'enabled': True, 'message': '', 'events': [{'id': '1', 'time': '20:00', 'type': 'Follow', 'text': 'Ann'}]}}
+
+
+def tap(path, b, may):
+    did.append(['kit', path, b])
+    if b['action'] == 'effect':
+        kits['avatar'].update(effect=b['value'], effectActive=True)
+
+
 for name, has in {'find': {'Oops': Oops}, 'store': {'SAVES': HOME, 'HERE': str(ROOT), 'put': put, 'settings': lambda: {'theme': 'jelx'}}, 'studio': {'ask': ask, 'No': No, 'now': now, 'wake': lambda: False},
-                  'streamerbot': {'now': {'state': 'on', 'actions': [{'id': 'a1', 'name': 'Confetti', 'group': 'Fun', 'on': True}]}, 'run': lambda a, x: did.append(['bot', a])}}.items():
+                  'streamerbot': {'now': {'state': 'on', 'actions': [{'id': 'a1', 'name': 'Confetti', 'group': 'Fun', 'on': True}]}, 'run': lambda a, x: did.append(['bot', a])},
+                  'kit': {'MAY': {k: False for k in ('music', 'avatar', 'weather', 'chat', 'alerts')}, 'WAYS': {f'/api/toolkit/{k}': (k,) for k in kits}, 'Nope': Nope, 'get': lambda path, may: kits[path.rpartition('/')[2]], 'press': tap}}.items():
     m = types.ModuleType('parts.' + name)
     m.__dict__.update(has)
     sys.modules['parts.' + name] = m
 import parts   # noqa: E402
-for name in ('find', 'store', 'studio', 'streamerbot'):
+for name in ('find', 'store', 'studio', 'streamerbot', 'kit'):
     setattr(parts, name, sys.modules['parts.' + name])
 if not hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
     socket.SO_EXCLUSIVEADDRUSE = socket.SO_REUSEADDR
@@ -114,5 +136,7 @@ phone.start(lambda e: print('ERROR', repr(e), flush=True))
 phone.do({'do': 'on', 'on': True})
 wait('on')
 phone.do({'do': 'may', 'collection': 'Test', 'may': {'scenes': now['scenes'], 'media': ['Song'], 'fx': [{'scene': 'Gameplay', 'id': 5, 'name': 'Snow'}], 'sounds': ['Microphone'], 'bot': ['a1']}})
+for name in ('music', 'avatar', 'weather', 'chat', 'alerts'):
+    phone.do({'do': 'kit', 'name': name, 'on': True})
 print('ready', IP, flush=True)
 http.server.ThreadingHTTPServer(('127.0.0.1', 8500), Test).serve_forever()

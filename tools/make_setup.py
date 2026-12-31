@@ -8,9 +8,9 @@ import os, shutil, subprocess, sys, sysconfig, tempfile, zipfile
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(HERE, 'DungeonClips Setup.exe')
-PROGRAM = ['DungeonClips.pyw', 'DungeonClips.ico', 'How to use DungeonClips.md', 'README.md', 'CLAUDE.md', 'LICENSE', 'Made by others.md', 'requirements.txt', '.gitignore', 'Redeems for OBS.html', 'models/voice.onnx', 'tools/stress.js', 'tools/make_setup.py', 'tools/setup.cs']
+PROGRAM = ['DungeonClips.pyw', 'DungeonClips.ico', 'How to use DungeonClips.md', 'README.md', 'CLAUDE.md', 'LICENSE', 'Made by others.md', 'requirements.txt', '.gitignore', 'Redeems for OBS.html', 'Music for OBS.html', 'Weather for OBS.html', 'Picture avatar for OBS.html', 'models/voice.onnx', 'tools/stress.js', 'tools/make_setup.py', 'tools/setup.cs']
 PROGRAM += ['parts/' + n for n in sorted(os.listdir(os.path.join(HERE, 'parts'))) if n.endswith(('.py', '.html', '.js', '.jpg', '.png')) or n == 'start.json']
-PROGRAM += [n for n in ('AGENTS.md', 'SETUP FOR YOUR AI.md', 'START HERE.txt', 'tools/banner.jpg') if os.path.exists(os.path.join(HERE, n))]   # only in a version for one streamer, see make_edition.py
+PROGRAM += [n for n in ('AGENTS.md', 'SETUP FOR YOUR AI.md', 'BRING YOUR OWN SETUP.md', 'START HERE.txt', 'tools/banner.jpg') if os.path.exists(os.path.join(HERE, n))]   # only in a version for one streamer, see make_edition.py
 SKIP = {'__pycache__', 'test', 'tests', 'idlelib', 'tkinter', 'turtledemo', 'ensurepip', 'lib2to3', 'site-packages'}
 CSC = os.path.join(os.environ['WINDIR'], r'Microsoft.NET\Framework64\v4.0.30319')
 

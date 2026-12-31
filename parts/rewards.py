@@ -6,7 +6,7 @@ Redeems come in over a line that Twitch keeps open, so all of this works while D
 import collections, contextlib, http.client, itertools, json, os, re, subprocess, threading, time, urllib.error, urllib.parse, urllib.request, webbrowser
 from websockets.exceptions import WebSocketException
 from websockets.sync.client import connect
-from . import alerts, avatar, faces, moves, sharper, sounds, store, streamerbot
+from . import alerts, avatar, faces, moves, sharper, sounds, stage, store, streamerbot
 from .find import QUIET, Oops, tool
 
 LOGIN = os.environ.get('CLIPLINE_TWITCH_LOGIN', 'https://id.twitch.tv/oauth2')   # these three are only changed when testing
@@ -19,11 +19,11 @@ KEY = 'twitch.key'
 PICS = ('.png', '.gif', '.webp', '.jpg', '.mp4', '.webm')
 LONGEST = 120   # seconds that one redeem can take
 WORDS = '{name} redeemed {reward}'
-ROW = {'sound': '', 'vol': 80, 'pic': '', 'words': WORDS, 'say': False, 'secs': 6, 'son': False, 'pon': False, 'aon': False, 'hotkey': None, 'back': 0, 'bon': False, 'bot': None, 'by': {}}
-PARTS = {'son': ('sound', 'vol'), 'pon': ('pic', 'words', 'say', 'secs'), 'aon': ('hotkey', 'back'), 'bon': ('bot',)}   # what belongs to each switch
+ROW = {'sound': '', 'vol': 80, 'pic': '', 'words': WORDS, 'say': False, 'secs': 6, 'son': False, 'pon': False, 'aon': False, 'hotkey': None, 'back': 0, 'bon': False, 'bot': None, 'won': False, 'weather': '', 'by': {}}
+PARTS = {'son': ('sound', 'vol'), 'pon': ('pic', 'words', 'say', 'secs'), 'aon': ('hotkey', 'back'), 'bon': ('bot',), 'won': ('weather',)}   # what belongs to each switch
 # by says who does a part when a viewer redeems it: me is DungeonClips, twitch is Twitch's own alert box, and vts is VTube Studio by itself. DungeonClips only plays the last two when you try them
 THEIRS = ('twitch', 'vts')
-START = {'client': '', 'user': None, 'sound': True, 'picture': True, 'avatar': True, 'vol': 80, 'rows': {}, 'moving': {}, 'assets': {}, 'spots': {}, 'hidden': [], 'alerts': {}, 'look': 'dungeon', 'bot': True, 'botexe': ''}   # alerts: which of the follow, sub, bits and raid alerts are on
+START = {'client': '', 'user': None, 'sound': True, 'picture': True, 'avatar': True, 'vol': 80, 'rows': {}, 'moving': {}, 'assets': {}, 'spots': {}, 'hidden': [], 'alerts': {}, 'look': 'dungeon', 'bot': True, 'weather': True, 'botexe': ''}   # alerts: which of the follow, sub, bits and raid alerts are on
 LOOKS = ('jelx', 'clouds', 'dungeon')   # how the alert box looks on stream. onstream.html draws them
 
 lock = threading.RLock()
@@ -53,11 +53,12 @@ def _row(v):
     r.update(vol=num(r['vol'], 80, 0, 200), secs=num(r['secs'], 6, 1, 60), back=num(r['back'], 0, 0, 3600))
     for k in ('sound', 'pic', 'words'):
         r[k] = str(r[k] or '')[:300]
-    for k in ('say', 'son', 'pon', 'aon', 'bon'):
+    for k in ('say', 'son', 'pon', 'aon', 'bon', 'won'):
         r[k] = bool(r[k])
     r['by'] = {k: x for k, x in r['by'].items() if k in PARTS and x in ('me', *THEIRS)} if isinstance(r['by'], dict) else {}
     h = r['hotkey']
     r['hotkey'] = {k: str(h.get(k) or '')[:200] for k in ('id', 'name', 'type', 'file', 'model')} if isinstance(h, dict) and (h.get('id') or h.get('name')) else None
+    r['weather'] = r['weather'] if r['weather'] in stage.WEATHER else ''
     b = r['bot']
     r['bot'] = {k: str(b.get(k) or '')[:120] for k in ('id', 'name')} if isinstance(b, dict) and b.get('id') else None
     return r
@@ -77,6 +78,11 @@ def change(fn):
         out = fn(d)
         store.write_json(FILE, d)
         return out
+
+
+def clothes():
+    """How the alert box looks. The card of the music looks the same."""
+    return load()['look']
 
 
 # ---------- PICTURES ----------
@@ -600,7 +606,7 @@ def who_does(b):
 
 def main_switch(b):
     old = load()
-    new = {k: bool(b[k]) for k in ('sound', 'picture', 'avatar', 'bot') if k in b}
+    new = {k: bool(b[k]) for k in ('sound', 'picture', 'avatar', 'bot', 'weather') if k in b}
     if 'vol' in b:
         new['vol'] = min(100, max(0, float(b['vol'])))
     if b.get('look') in LOOKS:
@@ -652,8 +658,8 @@ def flip_alert(rid, on):
     if rid not in alerts.ALL:
         raise ValueError(rid)
     r = load()['rows'].get(rid) or fresh(rid)
-    if on and not (r['son'] and (r['sound'] or moving(r['pic'])) or r['pon'] or r['aon'] and r['hotkey'] or r['bon'] and r['bot']):
-        raise Oops('Pick a sound, a picture, an avatar move or a Streamer.bot action for it first.')
+    if on and not (r['son'] and (r['sound'] or moving(r['pic'])) or r['pon'] or r['aon'] and r['hotkey'] or r['bon'] and r['bot'] or r['won'] and r['weather']):
+        raise Oops('Pick a sound, a picture, an avatar move, some weather or a Streamer.bot action for it first.')
 
     def go(d):
         d['alerts'].pop(rid, None)
@@ -671,7 +677,7 @@ def in_line(item):
 def try_it(rid):
     r, d = thing(rid), load()
     w = d['rows'].get(rid) or ROW
-    does = [k for k, on in (('sound', w['son'] and (w['sound'] or moving(w['pic']))), ('picture', w['pon']), ('avatar', w['aon'] and w['hotkey']), ('bot', w['bon'] and w['bot'])) if on]
+    does = [k for k, on in (('sound', w['son'] and (w['sound'] or moving(w['pic']))), ('picture', w['pon']), ('avatar', w['aon'] and w['hotkey']), ('bot', w['bon'] and w['bot']), ('weather', w['won'] and w['weather'])) if on]
     if not does:
         raise Oops(f'DungeonClips has nothing to play for "{r["title"]}" yet. Pick a sound or a picture, or press Refresh if it already does something on Twitch.')
     if not any(d[k] for k in does):
@@ -700,6 +706,7 @@ def quiet():
     with bell:
         line.clear()
     skip.set()
+    stage.clear()
     threading.Thread(target=moves.stop, daemon=True).start()   # your avatar goes back to normal too
 
 
@@ -734,6 +741,19 @@ def start_bot(action, item):
                 x['note'] = str(e) if isinstance(e, Oops) else 'Streamer.bot did nothing.'
 
 
+def start_weather(kind, item):
+    try:
+        stage.weather(kind, viewer=True)
+        why = '' if stage.seen('weather') else "The weather page isn't in OBS yet, so nobody saw it."
+    except Exception as e:
+        why = str(e) if isinstance(e, Oops) else 'The weather did nothing.'
+        if not isinstance(e, Oops):
+            log(e)
+    for x in list(recent) + list(others) if why else []:
+        if x['id'] and x['id'] == item['id']:
+            x['note'] = x['note'] or why
+
+
 def play(item):
     d = load()
     r = d['rows'].get(item['reward'])
@@ -746,6 +766,8 @@ def play(item):
         r = {**r, **{p: False for p in PARTS if r['by'].get(p) in THEIRS}}
     if r['bon'] and d['bot'] and r['bot'] and (item['state'] == 'test' or item.get('again') or all(a['id'] != r['bot']['id'] for a in streamerbot.does(item['reward']))):   # what Streamer.bot starts by itself doesn't start two times
         threading.Thread(target=start_bot, args=(r['bot'], item), daemon=True).start()
+    if r['won'] and d['weather'] and r['weather']:   # next to everything else, so it never holds up your avatar
+        threading.Thread(target=start_weather, args=(r['weather'], item), daemon=True).start()
     show, secs = {}, 0
     if r['pon'] and d['picture']:
         if r['pic'] and path(r['pic']):
@@ -914,7 +936,7 @@ def state():
     d = load()
     p = now['login']
     return {'client': d['client'], 'user': d['user'] if keys() else None, 'login': {k: p[k] for k in ('code', 'url')} if p else None, 'why': now['why'], 'live': now['live'], 'rewards': now['rewards'], 'got': now['got'], 'rows': {**{k: fresh(k) for k in alerts.ALL}, **d['rows']}, 'there': now['there'], 'gather': now['gather'], 'moving': list(d['moving']), 'hidden': d['hidden'], **events(d),
-            'sb': streamerbot.state(), 'on': {k: d[k] for k in ('sound', 'picture', 'avatar', 'bot')}, 'vol': d['vol'], 'look': d['look'], 'row': ROW, 'pics': pictures(), 'recent': sorted([*recent, *others], key=lambda x: -x['t']), 'waiting': len(line), 'avatar': {**avatar.state(), **moves.state()}, 'obs': obs_there(), 'file': os.path.join(store.HERE, 'Redeems for OBS.html')}
+            'sb': streamerbot.state(), 'on': {k: d[k] for k in ('sound', 'picture', 'avatar', 'bot', 'weather')}, 'skies': stage.WEATHER, 'sky': stage.seen('weather'), 'vol': d['vol'], 'look': d['look'], 'row': ROW, 'pics': pictures(), 'recent': sorted([*recent, *others], key=lambda x: -x['t']), 'waiting': len(line), 'avatar': {**avatar.state(), **moves.state()}, 'obs': obs_there(), 'file': os.path.join(store.HERE, 'Redeems for OBS.html')}
 
 
 def open_page():
@@ -1035,10 +1057,10 @@ def first():
 
 def on_stream():
     """Are your redeems on for real? OBS shows them, or VTube Studio is open."""
-    return working() and (obs_there() or avatar.now['state'] == 'on' or streamerbot.now['state'] == 'on' and any(r['bon'] for r in load()['rows'].values()))
+    return working() and (obs_there() or avatar.now['state'] == 'on' or streamerbot.now['state'] == 'on' and any(r['bon'] for r in load()['rows'].values()) or stage.seen('weather') and any(r['won'] for r in load()['rows'].values()))
 
 
 def working():
     """Is somebody counting on it right now? Then the window asks before it closes for good."""
     d = load()
-    return bool(now['live'] == 'on' and any(r['son'] or r['pon'] or r['aon'] or r['bon'] for i, r in d['rows'].items() if i not in alerts.ALL or d['alerts'].get(i)))
+    return bool(now['live'] == 'on' and any(r['son'] or r['pon'] or r['aon'] or r['bon'] or r['won'] for i, r in d['rows'].items() if i not in alerts.ALL or d['alerts'].get(i)))

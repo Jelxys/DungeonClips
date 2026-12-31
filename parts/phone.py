@@ -1,4 +1,4 @@
-"""The phone remote: your phone changes scenes, plays music, turns effects on and off, mutes sounds and starts Streamer.bot actions.
+"""The phone remote: your phone changes scenes, plays music, turns effects on and off, mutes sounds, moves your avatar, shows your chat and starts Streamer.bot actions.
 
 The idea and the way they talk come from Stream Remote, the app that The DM made (twitch.tv/the_dungeon_master_). His Android app works with this one too.
 Every other phone gets a page in its browser, remote.html.
@@ -11,7 +11,7 @@ The rules, and most of them are his:
 - When it isn't sure that something worked, it says so. It never tries again by itself.
 """
 import base64, collections, contextlib, copy, hashlib, hmac, http.server, ipaddress, json, os, re, secrets, socket, ssl, subprocess, threading, time
-from . import qr, store, streamerbot, studio
+from . import kit, qr, store, streamerbot, studio
 from .find import Oops
 
 PORT = int(os.environ.get('CLIPLINE_PHONE_PORT') or 8392)   # his app only knows this one
@@ -44,7 +44,7 @@ def load():
                     if n == 39:
                         raise
                     time.sleep(.05)
-            kept['is'] = {'on': False, 'net': '', 'phones': [], 'may': {}, 'bot': [], 'certs': {}, **(d if isinstance(d, dict) else {})}
+            kept['is'] = {'on': False, 'net': '', 'phones': [], 'may': {}, 'kit': {}, 'bot': [], 'certs': {}, **(d if isinstance(d, dict) else {})}
         return kept['is']
 
 
@@ -103,7 +103,7 @@ def still(ip):
 # ---------- ITS OWN CERTIFICATE ----------
 MAKE = """$ErrorActionPreference='Stop'; $n='System.Security.Cryptography'; $x="$n.X509Certificates"
 $r=New-Object "$n.RSACng" 3072
-$q=New-Object "$x.CertificateRequest" -ArgumentList 'CN=JelxClips phone remote',$r,([Security.Cryptography.HashAlgorithmName]::SHA256),([Security.Cryptography.RSASignaturePadding]::Pkcs1)
+$q=New-Object "$x.CertificateRequest" -ArgumentList 'CN=DungeonClips phone remote',$r,([Security.Cryptography.HashAlgorithmName]::SHA256),([Security.Cryptography.RSASignaturePadding]::Pkcs1)
 $s=New-Object "$x.SubjectAlternativeNameBuilder"; $s.AddIpAddress([Net.IPAddress]::Parse($env:PHONE_IP)); $q.CertificateExtensions.Add($s.Build())
 $q.CertificateExtensions.Add((New-Object "$x.X509BasicConstraintsExtension" $false,$false,0,$true))
 $q.CertificateExtensions.Add((New-Object "$x.X509KeyUsageExtension" ([Security.Cryptography.X509Certificates.X509KeyUsageFlags]'DigitalSignature,KeyEncipherment'),$true))
@@ -154,6 +154,12 @@ def allowed(d, collection):
     return {**NONE, **m} if isinstance(m, dict) else NONE
 
 
+def shared(d):
+    """What a phone may use besides OBS: your music, your avatar, the weather, your chat and the alerts."""
+    k = d['kit'] if isinstance(d['kit'], dict) else {}
+    return {n: k.get(n) is True for n in kit.MAY}
+
+
 def kinds():
     """The music and videos in OBS that can play and stop, with what they are."""
     return {i['inputName']: i['inputKind'] for i in studio.ask('GetInputList')['inputs'] if i.get('inputKind') in MEDIA}
@@ -178,8 +184,8 @@ def status():
         if last['is'] and time.time() - last['at'] < .4:
             return last['is']
         d, s, on = load(), studio.now, wake()
-        out = {'success': True, 'mode': 'main', 'connected': on, 'currentScene': '', 'going': '', 'scenes': [], 'media': [], 'sources': [], 'fx': [], 'sounds': [], 'live': False, 'record': False, 'time': 0,
-               'message': 'JelxClips, and OBS is connected' if on else {'off': 'OBS has to let JelxClips in first. The Studio on your PC says how.', 'waiting': 'OBS is starting.'}.get(s['state'], "OBS isn't open on your PC."),
+        out = {'success': True, 'mode': 'main', 'toolkit': True, 'kit': shared(d), 'connected': on, 'currentScene': '', 'going': '', 'scenes': [], 'media': [], 'sources': [], 'fx': [], 'sounds': [], 'live': False, 'record': False, 'time': 0,
+               'message': 'DungeonClips, and OBS is connected' if on else {'off': 'OBS has to let DungeonClips in first. The Studio on your PC says how.', 'waiting': 'OBS is starting.'}.get(s['state'], "OBS isn't open on your PC."),
                'bot': [{'id': a['id'], 'name': a['name']} for a in d['bot']] if streamerbot.now['state'] == 'on' else [], 'botaway': bool(d['bot']) and streamerbot.now['state'] != 'on'}
         if on:
             try:
@@ -204,10 +210,7 @@ def status():
         return out
 
 
-class Nope(Exception):
-    def __init__(self, status, words):
-        super().__init__(words)
-        self.status = status
+Nope = kit.Nope
 
 
 def press(path, b):
@@ -272,7 +275,7 @@ def named(agent):
 
 
 def page():
-    """The page for the phone, in the colors that you picked for JelxClips."""
+    """The page for the phone, in the colors that you picked for DungeonClips."""
     folder = os.path.join(store.HERE, 'parts')
     with open(os.path.join(folder, 'remote.html'), encoding='utf-8') as f, open(os.path.join(folder, 'page.html'), encoding='utf-8') as g:
         looks = '\n'.join(re.findall(r'(?m)^:root(?:\[[^\]]+\])?\{[^}]*\}', g.read()))
@@ -288,7 +291,7 @@ def never_twice(pairs):
 
 
 class Answer(http.server.BaseHTTPRequestHandler):
-    protocol_version, server_version, sys_version = 'HTTP/1.1', 'JelxClips', ''
+    protocol_version, server_version, sys_version = 'HTTP/1.1', 'DungeonClips', ''
 
     def log_message(self, *a):
         pass
@@ -335,14 +338,19 @@ class Answer(http.server.BaseHTTPRequestHandler):
         if self.path == '/':
             return self.give(200, page(), 'text/html; charset=utf-8')
         if self.path in ('/favicon.ico', '/icon.ico'):
-            with open(os.path.join(store.HERE, 'JelxClips.ico'), 'rb') as f:
+            with open(os.path.join(store.HERE, 'DungeonClips.ico'), 'rb') as f:
                 return self.give(200, f.read(), 'image/x-icon')
         if self.path in ('/clouds.jpg', '/dungeon.jpg'):   # behind the looks Nebula clouds and Misty valley
             with contextlib.suppress(FileNotFoundError), open(os.path.join(store.HERE, 'parts', self.path[1:]), 'rb') as f:   # not every version has both
                 return self.give(200, f.read(), 'image/jpeg')
-        if self.path != '/api/status':
+        if self.path != '/api/status' and self.path not in kit.WAYS:
             return self.no(404, "That isn't here.")
-        self.give(200, status()) if self.who() else self.no(401, 'Pair again with your PC.')
+        if not self.who():
+            return self.no(401, 'Pair again with your PC.')
+        try:
+            self.give(200, status() if self.path == '/api/status' else kit.get(self.path, shared(load())))
+        except Nope as e:
+            self.no(e.status, str(e))
 
     def do_POST(self):
         size, want = self.headers.get('Content-Length') or '', WANTS.get(self.path)
@@ -351,7 +359,7 @@ class Answer(http.server.BaseHTTPRequestHandler):
         raw = self.rfile.read(int(size))   # also when the answer is no. Otherwise the phone never gets to see why
         if not self.fine():
             return
-        if want is None:
+        if want is None and self.path not in kit.WAYS:
             return self.no(404, "That isn't here.")
         if (self.headers.get('Content-Type') or '').split(';')[0].strip() != 'application/json':
             return self.no(400, "That didn't come through right.")
@@ -360,8 +368,11 @@ class Answer(http.server.BaseHTTPRequestHandler):
             if self.path != '/api/pair' and not who:
                 return self.no(401, 'Pair again with your PC.')
             b = json.loads(raw, object_pairs_hook=never_twice)
-            if not isinstance(b, dict) or set(b) != want:
+            if not isinstance(b, dict) or want is not None and set(b) != want:
                 raise ValueError
+            if want is None:
+                kit.press(self.path, b, shared(load()))
+                return self.give(200, {'success': True, 'message': 'Done'})
             if self.path == '/api/pair':
                 token = pair(word(b, 'code'), named(self.headers.get('User-Agent') or ''))
                 return self.give(200, {'success': True, 'token': token, 'message': 'Paired'})
@@ -374,7 +385,7 @@ class Answer(http.server.BaseHTTPRequestHandler):
         except Nope as e:
             self.no(e.status, str(e))
         except Oops as e:
-            self.no(503, f'{e} Look at OBS on your PC to see what happened.' if self.path != '/api/bot' else str(e))
+            self.no(503, f'{e} Look at OBS on your PC to see what happened.' if self.path != '/api/bot' and want is not None else str(e))
         except (ValueError, KeyError, TypeError, RecursionError):
             self.no(400, "That didn't come through right.")
 
@@ -503,7 +514,7 @@ def keep():
             now.update(state='broken', why=str(e))
         except Exception as e:
             log(e)
-            now.update(state='broken', why="The phone remote couldn't start. JelxClips tries it again.")
+            now.update(state='broken', why="The phone remote couldn't start. DungeonClips tries it again.")
         turn += 1
         asked = bell.wait({'off': None, 'on': 20, 'busy': 5, 'starting': 1}.get(now['state'], 60))   # looking for a network costs a little, so not all the time
         bell.clear()
@@ -511,7 +522,7 @@ def keep():
 
 def start(logger):
     global log
-    log = logger
+    log = kit.log = logger
     threading.Thread(target=keep, daemon=True).start()
 
 
@@ -521,7 +532,7 @@ def state():
     if now['state'] in ('no network', 'broken') and t - tried['net'] > 6:   # you're looking at it right now, so it looks too
         tried['net'] = t
         bell.set()
-    return {**now, 'on': d['on'], 'net': (door['net'] or {}).get('name', ''), 'ip': (door['net'] or {}).get('ip', '') if door['is'] else '', 'left': max(0, round(code['until'] - t)) if code['is'] else 0, 'who': code['who'],
+    return {**now, 'on': d['on'], 'kit': shared(d), 'net': (door['net'] or {}).get('name', ''), 'ip': (door['net'] or {}).get('ip', '') if door['is'] else '', 'left': max(0, round(code['until'] - t)) if code['is'] else 0, 'who': code['who'],
             'phones': [{'id': p['id'], 'name': p['name'], 'made': p['made'], 'here': t - here.get(p['id'], 0) < 8} for p in d['phones'] if t - p['seen'] < FORGET], 'obs': studio.now['state'], 'collection': studio.now['collection'], 'picked': studio.now['collection'] in d['may']}
 
 
@@ -577,6 +588,10 @@ def do(b):
         forget(str(b['id']))
     elif what == 'options':
         return options()
+    elif what == 'kit':   # your music, your avatar, the weather, your chat and the alerts. These have nothing to do with OBS
+        if b['name'] not in kit.MAY:
+            raise ValueError
+        change(lambda d: d.update(kit={**shared(d), b['name']: bool(b['on'])}))
     elif what == 'may':
         may(b)
     elif what != 'state':

@@ -1,7 +1,7 @@
-<!doctype html><!-- Your live Twitch chat in a small see-through window, over the game. DungeonClips shows this page in that window. -->
+<!doctype html><!-- Your live chat from Twitch and TikTok in a small see-through window, over the game. DungeonClips shows this page in that window. -->
 <html lang="en"><head><meta charset="utf-8"><title>Chat</title><link rel="icon" href="data:,"><meta name="referrer" content="no-referrer">
-<!-- This page may only talk to DungeonClips itself, Twitch, and the three services with extra emotes -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: https://static-cdn.jtvnw.net https://cdn.betterttv.net https://cdn.frankerfacez.com https://cdn.7tv.app; connect-src 'self' wss://irc-ws.chat.twitch.tv ws://localhost:* ws://127.0.0.1:* https://api.betterttv.net https://api.frankerfacez.com https://7tv.io">
+<!-- This page may only talk to DungeonClips itself, Twitch, and the three services with extra emotes. From TikTok it only gets pictures of emotes -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: https://*.tiktokcdn.com https://*.tiktokcdn-us.com https://*.tiktokcdn-eu.com https://*.ibyteimg.com https://static-cdn.jtvnw.net https://cdn.betterttv.net https://cdn.frankerfacez.com https://cdn.7tv.app; connect-src 'self' wss://irc-ws.chat.twitch.tv ws://localhost:* ws://127.0.0.1:* https://api.betterttv.net https://api.frankerfacez.com https://7tv.io">
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:transparent}
@@ -20,7 +20,8 @@ body.quiet:not(.over) #win::before{opacity:0;transition-duration:1s}
 .n{font-weight:750}.act .t{font-style:italic}.t{unicode-bidi:isolate}
 .sub{font-size:max(10px,.8em);color:#d6caac;padding:0 2px;margin-left:-2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .time{font-size:max(10px,.78em);color:#c9bd9c;margin-right:.4em;font-variant-numeric:tabular-nums}
-body:not(.times) .time,body:not(.badges) .m .b{display:none}
+body:not(.times) .time,body:not(.badges) .m .b,body:not(.logos) .g{display:none}
+.g{display:inline-block;width:1.2em;height:1.2em;margin-right:.32em;vertical-align:-.24em}
 .b{display:inline-block;width:1.05em;height:1.05em;margin-right:.24em;vertical-align:-.16em}
 .e{height:var(--e);max-width:100%;object-fit:contain;vertical-align:middle;margin:-.3em .03em}
 .pile{display:inline-grid;vertical-align:middle;margin:-.3em .03em;justify-items:center}.pile .e{grid-area:1/1;margin:0}
@@ -34,6 +35,7 @@ body:not(.times) .time,body:not(.badges) .m .b{display:none}
 .need #bar,.over #bar,.open #bar{-webkit-app-region:drag;app-region:drag}.feel #bar{-webkit-app-region:no-drag;app-region:no-drag}
 #bar button,#set{-webkit-app-region:no-drag;app-region:no-drag}
 #dot{flex:none;width:8px;height:8px;border-radius:50%;background:#ffe08a;margin-right:5px}.on #dot{background:#7df0c0}.off #dot{background:#ff9db0}
+#tt{flex:none;width:17px;height:17px;margin-right:4px;opacity:.35}#tt.on{opacity:1}#tt svg{display:block;width:100%;height:100%;stroke:none}
 #say{flex:1;min-width:0;padding:2px 6px;font-weight:400;font-size:12px;color:#c9bd9c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 #bar button{flex:none;width:25px;height:24px;border-radius:7px;display:grid;place-items:center;color:#f2e8d2}#bar button:hover,#gear[aria-expanded=true]{background:#c9a86633;color:#fff}#x:hover{background:#ff7d95cc!important}
@@ -54,17 +56,17 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 body:is(.need,.over,.open):not(.lock) #tip{top:36px}
 .lock #win{border-color:transparent;box-shadow:none}.lock :is(#bar,#set,#new,#none){display:none}.lock #list::-webkit-scrollbar-thumb{background:transparent!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
-</style></head><body class="need follow badges"><div id="win">
+</style></head><body class="need follow badges logos"><div id="win">
 <div id="list" tabindex="-1"><div id="rows" role="log" aria-live="off" aria-label="Chat messages"></div></div>
 <div id="none"></div><button id="new" hidden></button>
-<div id="bar"><span id="dot"></span><b>Chat</b><span id="say"></span>
+<div id="bar"><span id="dot"></span><b>Chat</b><span id="say"></span><span id="tt" hidden></span>
 <button id="less" title="Smaller text" aria-label="Smaller text">A-</button><button id="more" title="Bigger text" aria-label="Bigger text">A+</button>
 <button id="gear" title="Background and more" aria-label="Background and more" aria-expanded="false" aria-controls="set"><svg viewBox="0 0 18 18"><path d="M2 5h6M12 5h4M2 13h3M9 13h7"/><circle cx="10" cy="5" r="2"/><circle cx="7" cy="13" r="2"/></svg></button>
 <button id="lock" title="Lock it: the mouse goes through it (Ctrl+Alt+C)" aria-label="Lock it, so the mouse goes through it"><svg viewBox="0 0 18 18"><rect x="3.500" y="8" width="11" height="7.500" rx="2"/><path d="M6 8V5.500a3 3 0 0 1 6 0V8"/></svg></button>
 <button id="x" title="Close the chat window" aria-label="Close the chat window"><svg viewBox="0 0 18 18"><path d="m4.500 4.500 9 9M13.500 4.500l-9 9"/></svg></button></div>
 <div id="set" role="group" aria-label="Chat settings" hidden>
 <label for="back">Background<output id="backsay"></output></label><input type="range" id="back" min="0" max="100" step="5">
-<label>Show the time<input type="checkbox" role="switch" id="times"></label><label>Show badges<input type="checkbox" role="switch" id="badges"></label><label>Messages fade away<input type="checkbox" role="switch" id="fades"></label>
+<label>Show the time<input type="checkbox" role="switch" id="times"></label><label>Show logos<input type="checkbox" role="switch" id="logos"></label><label>Show badges<input type="checkbox" role="switch" id="badges"></label><label>Messages fade away<input type="checkbox" role="switch" id="fades"></label>
 <div id="after"><label for="fade">After<output id="fadesay"></output></label><input type="range" id="fade" min="5" max="120" step="5"></div></div>
 <div id="tip" role="status" hidden></div></div>
 <script>
@@ -82,7 +84,13 @@ const BADGES = {
   partner: icon('#c3a5ff', TICK, 'Partner'), staff: icon('#ffffff', TICK, 'Twitch staff'), admin: icon('#ffffff', TICK, 'Twitch admin'), global_mod: icon('#ffffff', TICK, 'Twitch moderator'),
   'artist-badge': icon('#9dffcf', '<path d="M17.500 2.500c-5 2-8 5-9.500 8l2 2c3-1.500 6-5 7.500-10ZM7 11.500c-3 0-2 4-5 5 4 2.500 8 .5 7-3Z"/>', 'Artist'), premium: icon('#8ec5ff', '<path d="M2 5.500 6 9l4-6 4 6 4-3.500V16H2Z"/>', 'Prime'),
 };
-const NEWS = { sub: BADGES.subscriber, gift: BADGES['sub-gifter'], raid: icon('#f4d181', '<path d="m3 3 7 7-7 7M10 3l7 7-7 7" fill="none" stroke-width="5"/><path d="m3 3 7 7-7 7M10 3l7 7-7 7" fill="none" stroke="#f4d181" stroke-width="2.200"/>', 'Raid'), say: icon('#ffe08a', '<path d="M2 7.500h4L15 2.500v14l-9-4.500H2ZM5.500 12l1.500 6h3l-1.500-4.500"/>', 'Announcement') };
+// where a message comes from: the logo of Twitch or TikTok, in front of every name
+const pic = (svg, title) => { const t = make('template'); t.innerHTML = `<svg class="g" viewBox="0 0 24 24" role="img" aria-label="${title}"><title>${title}</title>${svg}</svg>`; return t.content.firstChild; }, NOTE = 'M16.7 4.1h-2.9v11.1a2.35 2.35 0 1 1-2.35-2.35c.24 0 .47.04.69.1V9.98a5.3 5.3 0 1 0 4.56 5.24V9.4a6.7 6.7 0 0 0 3.7 1.12V7.6a3.75 3.75 0 0 1-3.7-3.5Z';
+const LOGO = {
+  twitch: pic('<rect width="24" height="24" rx="5.500" fill="#9146ff"/><path fill="#fff" fill-rule="evenodd" d="M7.200 4.500 4.800 7v10.200h3V20l2.700-2.800h2.200l5.300-5.400V4.500Zm9.300 6.600-2.300 2.300h-2.300l-2 2v-2H7.700V6h8.800ZM12 7.800h1.300v3.700H12Zm3 0h1.300v3.700H15Z"/>', 'Twitch'),
+  tiktok: pic(`<rect width="24" height="24" rx="5.500" fill="#000"/><rect x=".5" y=".5" width="23" height="23" rx="5" fill="none" stroke="#fff" stroke-opacity=".35"/><path fill="#25f4ee" d="${NOTE}" transform="translate(-1 -.9)"/><path fill="#fe2c55" d="${NOTE}" transform="translate(.6 .7)"/><path fill="#fff" d="${NOTE}" transform="translate(-.2 -.1)"/>`, 'TikTok'),
+};
+const NEWS = { follow: icon('#ffb3e6', '<path d="M10 17.500 2.800 10.300a4.300 4.300 0 0 1 6.100-6.100L10 5.300l1.100-1.100a4.300 4.300 0 0 1 6.100 6.100Z"/>', 'New follower'), sub: BADGES.subscriber, gift: BADGES['sub-gifter'], raid: icon('#f4d181', '<path d="m3 3 7 7-7 7M10 3l7 7-7 7" fill="none" stroke-width="5"/><path d="m3 3 7 7-7 7M10 3l7 7-7 7" fill="none" stroke="#f4d181" stroke-width="2.200"/>', 'Raid'), say: icon('#ffe08a', '<path d="M2 7.500h4L15 2.500v14l-9-4.500H2ZM5.500 12l1.500 6h3l-1.500-4.500"/>', 'Announcement') };
 
 // ---------- colors: dark names get lighter until you can read them on anything ----------
 const SPARE = ['#f4d181', '#c3b8ff', '#ffb3e6', '#c9a866', '#ffe08a', '#9dffcf'], known = new Map();
@@ -100,6 +108,7 @@ const KINDS = {   // sizes in dots, and the address
   twitch: [[28, '1.0'], [56, '2.0'], [112, '3.0'], (p, s) => `https://static-cdn.jtvnw.net/emoticons/v2/${p.id}/${still.matches ? 'static' : 'default'}/dark/${s}`],
   bttv: [[28, '1x'], [56, '2x'], [112, '3x'], (p, s) => `https://cdn.betterttv.net/emote/${p.id}/${still.matches && p.moves ? `static/${s}.webp` : s}`],
   ffz: [[28, 1], [56, 2], [112, 4], (p, s) => `https://cdn.frankerfacez.com/emote/${p.id}/${p.moves && !still.matches ? 'animated/' : ''}${s}`],
+  tiktok: [[999, ''], p => p.url],   // TikTok gives one size, with its address
   seven: [[32, 1], [64, 2], [96, 3], [128, 4], (p, s) => `https://cdn.7tv.app/emote/${p.id}/${s}x${still.matches && p.moves ? '_static' : ''}.webp`],
 };
 function address(p) { const k = KINDS[p.kind], big = p.max || 9, sizes = k.slice(0, -1).filter((_, i) => i < big), need = tall() * devicePixelRatio / 1.04; return k.at(-1)(p, (sizes.find(s => s[0] >= need) || sizes.at(-1))[1]); }
@@ -146,6 +155,11 @@ function fill(box, text, emotes, from) {
   }
   words(all.slice(at).join(''), box);
 }
+function theirWords(box, m) {   // TikTok says in front of which letter an emote goes
+  let at = 0; const plain = t => { if (t) box.append(tidy(t)); };
+  for (const [i, url] of [...m.pics || []].sort((a, b) => a[0] - b[0])) { if (!/^https:\/\/[\w.-]+\.(tiktokcdn|tiktokcdn-us|tiktokcdn-eu|ibyteimg)\.com\//.test(url)) continue; const k = Math.min(Math.max(i, at), m.text.length); plain(m.text.slice(at, k)); box.append(emote({ kind: 'tiktok', url }, '')); at = k; }
+  plain(m.text.slice(at));
+}
 const whole = v => /^\d{1,15}$/.test(v || '') ? +v : 0, clock = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' });
 function row(m) {
   const t = m.tags, el = make('div', 'm'), notes = [], sub = (s, c) => el.append(make('div', 'sub' + (c || ''), tidy(s))); let text = m.text, from = 0;
@@ -161,14 +175,15 @@ function row(m) {
   const line = make('div'), act = /^\u0001ACTION ([^\u0001]*)\u0001?$/.exec(text); el.append(line);
   if (act) { text = act[1]; el.classList.add('act'); }
   if (m.news) {
-    el.classList.add('news'); line.append(NEWS[m.news].cloneNode(true), make('span', 'what', tidy(m.words))); if (!text) return el;
+    el.classList.add('news'); line.append(LOGO[m.site || 'twitch'].cloneNode(true), NEWS[m.news].cloneNode(true), make('span', 'what', tidy(m.words))); if (!text) return el;
   }
   const l = m.news ? make('div') : line; if (m.news) el.append(l);
+  if (!m.news) l.append(LOGO[m.site || 'twitch'].cloneNode(true));
   l.append(make('span', 'time', clock.format(whole(t['tmi-sent-ts']) || m.at).replace(/\s?[AP]M$/i, '')));
   for (const b of (t.badges || '').split(',')) { const k = b.split('/')[0]; if (Object.hasOwn(BADGES, k)) l.append(BADGES[k].cloneNode(true)); }
-  const shownName = tidy(t['display-name'] || '').trim().slice(0, 40) || m.login, who = make('span', 'n', shownName.toLowerCase() === m.login || /^[\x20-\x7e]*$/.test(shownName) ? shownName : `${shownName} (${m.login})`);
-  who.style.color = readable(t.color, m.login); const said = make('span', 't'); fill(said, text, t.emotes, from); l.append(who, act ? ' ' : ': ', said);
-  if (m.login !== channel && (callsMe?.test(m.text) || t['reply-parent-user-login'] === channel)) el.classList.add('hi');
+  const shownName = tidy(t['display-name'] || '').trim().slice(0, 40) || m.login, who = make('span', 'n', m.site || shownName.toLowerCase() === m.login || /^[\x20-\x7e]*$/.test(shownName) ? shownName : `${shownName} (${m.login})`);
+  who.style.color = readable(t.color, m.login); const said = make('span', 't'); if (m.site) theirWords(said, m); else fill(said, text, t.emotes, from); l.append(who, act ? ' ' : ': ', said);
+  if (m.login !== (m.site ? tt : channel) && (callsMe?.test(m.text) || m.site && callsTT?.test(m.text) || !m.site && t['reply-parent-user-login'] === channel)) el.classList.add('hi');
   return el;
 }
 
@@ -207,8 +222,8 @@ function read(l) {
   if (where?.toLowerCase() !== '#' + channel) return;
   if (what === 'PRIVMSG') { if (login && text) add({ tags, login, id, text }); }
   else if (what === 'USERNOTICE') news(tags, login, id, text);
-  else if (what === 'CLEARCHAT') { const who = (text || more || '').toLowerCase(); drop(m => !who || m.login === who); }   // someone was timed out, or chat was cleared
-  else if (what === 'CLEARMSG') { const gone = tags['target-msg-id']; if (gone) drop(m => m.id === gone); }
+  else if (what === 'CLEARCHAT') { const who = (text || more || '').toLowerCase(); drop(m => !m.site && (!who || m.login === who)); }   // someone was timed out, or chat was cleared
+  else if (what === 'CLEARMSG') { const gone = tags['target-msg-id']; if (gone) drop(m => !m.site && m.id === gone); }
   else if (what === 'ROOMSTATE') { state('on'); const r = tags['room-id']; if (whole(r) && r !== room) { room = r; for (const k in sets) delete sets[k]; extra = new Map(); moreEmotes(r); } }
   else if (what === 'NOTICE' && /suspended|banned/.test(tags['msg-id'] || '')) state('lost');
 }
@@ -219,6 +234,23 @@ function news(tags, login, id, text) {   // subs, gifts, raids and announcements
   const said = tags['system-msg'] || (kind === 'announcement' ? 'Announcement' : ''); if (!said && !text) return;
   add({ tags, login, id, text, words: said || 'News', news: /gift/.test(kind) ? 'gift' : /raid/.test(kind) ? 'raid' : kind === 'announcement' ? 'say' : 'sub' });
 }
+
+// ---------- your TikTok chat. DungeonClips reads that one itself (tiktok.py) and hands it over here ----------
+let tt = '', ttIs = '', ttSay = '', ttN = -1, callsTT = null;
+function fromTikTok(x) {
+  const id = 't' + (x.id || x.t + x.login); if (shown.some(m => m.id === id) || todo.some(m => m.id === id)) return;   // after DungeonClips started again it hands over the last ones once more
+  add({ site: 'tiktok', login: x.login, id, text: x.text, pics: x.pics, tags: { 'display-name': x.user, badges: (x.badges || []).map(b => b + '/1').join(), 'tmi-sent-ts': String(Math.round(x.t * 1000)) }, ...(x.news ? { news: x.news, words: `${x.user} ${x.what}` } : {}) });
+}
+(async function follow() {
+  for (; ;) {
+    if (!tt) { await wait(.5); continue; } const mine = tt, t = now();
+    try {
+      const r = await fetch('/livechat/tiktok?after=' + ttN, { cache: 'no-store', signal: AbortSignal.timeout(45000) }); if (!r.ok) throw 0; const d = await r.json(); if (mine !== tt) continue; if (!Number.isInteger(d.n)) throw 0;
+      ttN = d.n; ttIs = d.is; ttSay = d.say; for (const x of d.new) try { fromTikTok(x); } catch (e) { console.warn('skipped one', e); } if (d.gone.length) { const g = new Set(d.gone.map(i => 't' + i)); drop(m => g.has(m.id)); }
+      bar(); if (!d.new.length && now() - t < 1000) await wait(1);
+    } catch { if (mine === tt) { ttIs = ''; ttSay = 'DungeonClips is closed, and it reads your TikTok chat.'; bar(); } await wait(3); }
+  }
+})();
 
 // Only reads the public chat, as a guest. No login needed. Tests may use another address, but only on this computer
 const IRC = (() => { try { const u = new URL(new URLSearchParams(location.search).get('irc')); if (u.protocol === 'ws:' && ['localhost', '127.0.0.1'].includes(u.hostname)) return u.href; } catch { } return 'wss://irc-ws.chat.twitch.tv:443'; })();
@@ -245,9 +277,11 @@ addEventListener('online', () => { if (channel && link !== 'on') { tries = 0; co
 let trouble = '';   // the last thing that went wrong. Its words stay while it tries again
 function state(s) { link = s; if (s !== 'dial') trouble = s === 'off' || s === 'lost' ? s : ''; if (s === 'on') badSince = 0; else badSince ||= now(); bar(); strip(); }
 function bar() {
-  const [short, long] = { '': ['connecting', 'Connecting'], none: ['no channel', 'No Twitch name yet. Add it in DungeonClips.'], dial: ['connecting', `Connecting to the chat of ${channel}`], on: ['connected', `Connected to ${channel}. New messages show up here.`], off: ['trying again', 'No connection to Twitch. Trying again.'], lost: ['not found', `Can't find the chat of ${channel}. Trying again.`] }[link === 'dial' && trouble || link];
+  let [short, long] = { '': ['connecting', 'Connecting'], none: ['no channel', 'No Twitch name yet. Add it in DungeonClips.'], dial: ['connecting', `Connecting to the chat of ${channel}`], on: ['connected', `Connected to ${channel}. New messages show up here.`], off: ['trying again', 'No connection to Twitch. Trying again.'], lost: ['not found', `Can't find the chat of ${channel}. Trying again.`] }[link === 'dial' && trouble || link];
+  if (tt) { $('tt').hidden = false; $('tt').firstChild || $('tt').append(LOGO.tiktok.cloneNode(true)); $('tt').className = ttIs === 'on' ? 'on' : ''; $('tt').title = ttSay || 'TikTok'; } else $('tt').hidden = true;
+  if (tt && link === 'none') { short = ttIs === 'on' ? 'connected' : ttIs === 'wait' ? 'not live yet' : 'connecting'; long = ttSay || 'Looking for your TikTok chat.'; } else if (tt && link === 'on') long += '\n' + ttSay;
   const w = gone && link === 'on' ? 'DungeonClips is closed' : short; $('say').textContent = w; $('dot').title = $('say').title = long; $('none').textContent = gone && !link ? 'DungeonClips is closed. Trying again.' : long; $('none').hidden = ever;
-  body.classList.toggle('on', link === 'on' && !gone); body.classList.toggle('off', !!trouble || link === 'none' || gone); body.classList.toggle('need', !ever);
+  body.classList.toggle('on', (link === 'on' || link === 'none' && ttIs === 'on') && !gone); body.classList.toggle('off', !!trouble || link === 'none' && !tt || gone); body.classList.toggle('need', !ever);
 }
 let hint = '', hintEnd = 0;
 function tell(text, secs = 4) { hint = text; clearTimeout(hintEnd); hintEnd = setTimeout(() => { hint = ''; strip(); }, secs * 1000); strip(); }
@@ -263,14 +297,14 @@ root.addEventListener('mouseleave', e => { clearTimeout(peek); peek = body.class
 addEventListener('pointerdown', () => press = true, true); for (const e of ['pointerup', 'pointercancel', 'blur']) addEventListener(e, () => press = false, true);
 
 // ---------- how it looks. Changes show at once here and go to DungeonClips, at most 5 times a second ----------
-let look = { size: 16, back: 55, lock: false, times: false, badges: true, fade: 0 }, theirs = look, unsent = {}, sending = 0, sentAt = 0, settle = 0; const mine = {};
+let look = { size: 16, back: 55, lock: false, times: false, badges: true, logos: true, fade: 0 }, theirs = look, unsent = {}, sending = 0, sentAt = 0, settle = 0; const mine = {};
 const num = (v, a, b, or) => typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : or, yes = (v, or) => typeof v === 'boolean' ? v : or;
-const clean = (l, o) => ({ size: num(l.size, 10, 40, o.size), back: num(l.back, 0, 100, o.back), lock: yes(l.lock, o.lock), times: yes(l.times, o.times), badges: yes(l.badges, o.badges), fade: num(l.fade, 0, 3600, o.fade) });
+const clean = (l, o) => ({ size: num(l.size, 10, 40, o.size), back: num(l.back, 0, 100, o.back), lock: yes(l.lock, o.lock), times: yes(l.times, o.times), badges: yes(l.badges, o.badges), logos: yes(l.logos, o.logos), fade: num(l.fade, 0, 3600, o.fade) });
 let worn = {};
 function wear(l) {
   const was = worn; look = worn = l; body.style.setProperty('--fs', l.size + 'px'); body.style.setProperty('--e', tall() + 'px'); body.style.setProperty('--back', l.back / 100);
-  for (const k of ['lock', 'times', 'badges']) body.classList.toggle(k, l[k]);
-  $('back').value = l.back; $('backsay').textContent = Math.round(l.back) + '%'; $('times').checked = l.times; $('badges').checked = l.badges; $('fades').checked = l.fade > 0; $('after').hidden = !l.fade; if (l.fade) $('fade').value = l.fade; $('fadesay').textContent = Math.round(l.fade) + ' s';
+  for (const k of ['lock', 'times', 'badges', 'logos']) body.classList.toggle(k, l[k]);
+  $('back').value = l.back; $('backsay').textContent = Math.round(l.back) + '%'; $('times').checked = l.times; $('badges').checked = l.badges; $('logos').checked = l.logos; $('fades').checked = l.fade > 0; $('after').hidden = !l.fade; if (l.fade) $('fade').value = l.fade; $('fadesay').textContent = Math.round(l.fade) + ' s';
   $('less').disabled = l.size <= 10; $('more').disabled = l.size >= 40; if (was.size !== l.size) sharper(); if (was.fade !== l.fade) ages();
   if (l.lock && !was.lock) { box(false); body.classList.remove('over', 'feel'); live(true); document.activeElement?.blur(); tell('Locked. The mouse goes through it. Ctrl+Alt+C unlocks it.'); } else if (!l.lock && was.lock) { hint = ''; strip(); }
   down();
@@ -283,7 +317,7 @@ function agree() {   // what DungeonClips says counts, except for what you're ch
 }
 const step = d => { const s = Math.min(40, Math.max(10, look.size + d * (look.size + (d < 0 ? -1 : 0) >= 20 ? 2 : 1))); if (s !== look.size) change({ size: s }); };
 $('less').onclick = () => step(-1); $('more').onclick = () => step(1); addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); if (e.deltaY) step(e.deltaY < 0 ? 1 : -1); } }, { passive: false });
-$('back').oninput = e => change({ back: +e.target.value }); for (const k of ['times', 'badges']) $(k).onchange = e => change({ [k]: e.target.checked });
+$('back').oninput = e => change({ back: +e.target.value }); for (const k of ['times', 'badges', 'logos']) $(k).onchange = e => change({ [k]: e.target.checked });
 let lastFade = 20; $('fades').onchange = e => { if (look.fade) lastFade = look.fade; change({ fade: e.target.checked ? lastFade : 0 }); }; $('fade').oninput = e => change({ fade: +e.target.value });
 $('lock').onclick = async () => { mine.lock = now() + 1000; wear({ ...look, lock: true }); if (!await post({ do: 'lock' })) { wear({ ...look, lock: false }); tell("Can't lock it now, DungeonClips is closed."); } };
 $('x').onclick = async () => { if (!await post({ do: 'close' })) { tell("DungeonClips is closed, so this can't close by itself."); window.close(); } };
@@ -292,9 +326,10 @@ $('gear').onclick = () => box($('set').hidden); addEventListener('blur', () => b
 addEventListener('pointerdown', e => { if (!$('set').hidden && !e.target.closest('#set,#gear')) box(false); });
 
 function take(d) {
-  const c = String(d.channel || '').trim().replace(/^[@#]/, '').toLowerCase(); theirs = clean(d.look || {}, theirs); agree(); if (c === channel && link) return;
+  const c = String(d.channel || '').trim().replace(/^[@#]/, '').toLowerCase(); theirs = clean(d.look || {}, theirs); agree();
+  const T = /^[a-z0-9_.]{2,24}$/.test(d.tiktok || '') ? d.tiktok : ''; if (T !== tt) { tt = T; callsTT = T ? new RegExp(`(?<![\\p{L}\\p{N}_.])${T.replaceAll('.', '\\.')}(?![\\p{L}\\p{N}_])`, 'iu') : null; ttN = -1; ttIs = ttSay = ''; drop(m => m.site); bar(); } if (c === channel && link) return;
   channel = /^[a-z0-9_]{1,30}$/.test(c) ? c : ''; const part = channel.split('_')[0], names = part.length > 3 && !/^\d+$/.test(part) ? `${channel}|${part}` : channel; callsMe = channel ? new RegExp(`(?<![\\p{L}\\p{N}_])(${names})(?![\\p{L}\\p{N}_])`, 'iu') : null;
-  drop(() => true); live(true); ever = false; room = ''; extra = new Map(); tries = 0; badSince = 0; connect();
+  drop(m => !m.site); live(true); ever = !!shown.length; room = ''; extra = new Map(); tries = 0; badSince = 0; connect();
 }
 wear(look); bar();
 (async function listen() {

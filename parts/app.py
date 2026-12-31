@@ -1,12 +1,12 @@
 """The little server behind DungeonClips's window. Only this computer can reach it."""
 import base64, contextlib, ctypes, datetime, hashlib, http.server, json, os, re, shutil, subprocess, sys, threading, time, traceback, urllib.parse, urllib.request, webbrowser
-from . import avatar, chat, editors, faces, feel, fetch, files, film, find, forai, fx, learn, livechat, lively, mash, mirror, moves, post, render, respell, rewards, sharper, sounds, source, speak, stats, store, story, studio, suite, taskbar, thumbs, tricks, tube, update, voices, whole, window, youtube
+from . import avatar, chat, deck, editors, faces, feel, fetch, files, film, find, forai, fx, learn, livechat, lively, mash, mirror, moves, phone, post, render, respell, rewards, sharper, sounds, source, speak, stage, stats, store, story, studio, suite, taskbar, thumbs, tiktok, tricks, tube, update, voices, whole, window, youtube
 
 PORT = int(os.environ.get('CLIPLINE_PORT', 8793))
 ORIGIN = f'http://localhost:{PORT}'
 VIDEO = ('.mp4', '.mkv', '.mov', '.flv', '.ts', '.webm', '.avi')
 Oops = find.Oops
-VERSION = 1230         # the same number is in page.html, as MINE. When both go up, DungeonClips puts the new version to work by itself (update.py)
+VERSION = 1235         # the same number is in page.html, as MINE. When both go up, DungeonClips puts the new version to work by itself (update.py)
 
 # ---------- WORK ----------
 # VODs go one at a time, because each one keeps half of the processor busy. Making and posting has its own line.
@@ -352,6 +352,7 @@ def watcher():
 def put_avatar_back():
     moves.stop()
     avatar.stop()
+    deck.stop()
 
 
 def going_on():
@@ -366,6 +367,10 @@ def going_on():
         return 'getting the small copy of a stream'
     if rewards.playing.is_set() or rewards.line or avatar.timers or moves.running or moves.body.on:
         return 'busy with a redeem'
+    if deck.now['real'] and deck.alive():
+        return 'playing your music'
+    if stage.showing():
+        return 'showing the weather'
     if update.at_work():
         return 'finishing something'
     return ''
@@ -958,6 +963,13 @@ def do_openfile(b):
     return {'src': files.pick('open', 'Pick a video', os.path.join(os.path.expanduser('~'), 'Videos'), '', spot_of(b))}
 
 
+def do_music(b):
+    if b['do'] == 'pick':
+        p = files.pick('folder', 'Which folder is your music in?', deck.load()['folder'] or os.path.join(os.path.expanduser('~'), 'Music'), '', spot_of(b))
+        return deck.do({'do': 'folder', 'path': p, 'songs': 1}) if p else {}
+    return deck.do(b)
+
+
 def do_brought(b):
     """A file that you dropped: everything came through, so check it and get it ready. Or how far that is."""
     if b.get('quit'):
@@ -973,6 +985,9 @@ def put_in(x, tell):
     name, tmp, how, warn = x['name'], x['tmp'], x['as'], ''
     if how == 'sharp':   # a picture to make sharper. It stays apart from your emotes
         return {'kind': 'sharp', **sharper.add(tmp, name)}
+    if how == 'puppet':   # a picture of your avatar. It says which outfit and which one of the four
+        stage.add(*(x['game'].split('/') + [''])[:2], tmp)
+        return {'kind': 'puppet'}
     if how == 'reward':
         return {'kind': 'reward', 'name': rewards.add_picture(name, tmp)}
     kind = sounds.kind_of(tmp)
@@ -1089,6 +1104,8 @@ def do_settings(b):
         new['channel'] = re.sub(r'^.*twitch\.tv/', '', str(n['channel']).strip()).strip('/@ ')[:25]
         if new['channel'] != store.settings()['channel']:
             new['seen'] = []
+    if 'tiktok' in n:
+        new['tiktok'] = tiktok.clean(n['tiktok'])
     if 'youtube' in n:
         new['youtube'] = youtube.handle(n['youtube'])
     if 'count' in n:
@@ -1229,7 +1246,10 @@ DO = {'fetch': lambda b: fetch.do(b, VERSION), 'ai': forai.do, 'sharper': sharpe
       'keep': lambda b: faces.save_version(b['vod'], b['clip']), 'versions': lambda b: faces.versions(b['vod'], b['clip']), 'goback': lambda b: faces.open_version(b['vod'], b['clip'], b['t']),
       'bare': lambda b: faces.bare(b['vod'], b['clip']), 'ask': do_ask, 'who': do_who, 'tagall': lambda b: {'n': voices.tag(b['vod'])}, 'people': lambda b: voices.save_people(b['people']),
       'forget': lambda b: voices.forget(str(b['who'])), 'fonts': lambda b: {'fonts': voices.fonts()}, 'dropown': lambda b: faces.drop_own(str(b['name'])), 'post': do_post, 'notthere': do_notthere, 'settings': do_settings, 'reopen': do_reopen,
-      'key': do_key, 'refresh': lambda b: {'channels': post.connect()}, 'folder': do_folder, 'files': do_files, 'chatwin': livechat.do, 'suite': suite.do, 'studio': studio.do, 'mine': lambda b: {'vods': chat.newest_vods(store.settings()['channel'])}}
+      'key': do_key, 'refresh': lambda b: {'channels': post.connect()}, 'folder': do_folder, 'files': do_files, 'chatwin': livechat.do, 'music': do_music, 'stage': stage.do, 'suite': suite.do, 'studio': studio.do, 'phone': phone.do, 'mine': lambda b: {'vods': chat.newest_vods(store.settings()['channel'])}}
+
+
+ONSTREAM = {'/onstream': 'onstream.html', '/onstream/music': 'deck.html', '/onstream/weather': 'weather.html', '/onstream/puppet': 'puppet.html'}
 
 
 class Page(http.server.BaseHTTPRequestHandler):
@@ -1248,12 +1268,15 @@ class Page(http.server.BaseHTTPRequestHandler):
         self.close_connection = True
         self.wfile.write(f'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {yes}\r\n\r\n'.encode() + b'\x88\x00')
 
+    def asks(self, k):
+        return urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get(k, [''])[0]
+
     def do_GET(self):
         path = urllib.parse.urlsplit(self.path).path
         if path == '/awake':
             return self.awake()
-        if path == '/onstream' and self.headers.get('Host') == f'localhost:{PORT}':   # the page for OBS. It sits in a file, so to the browser it comes from somewhere else. There's nothing private on it
-            with open(os.path.join(store.HERE, 'parts', 'onstream.html'), 'rb') as f:
+        if path in ONSTREAM and self.headers.get('Host') == f'localhost:{PORT}':   # the pages for OBS. Those sit in files, so to the browser they come from somewhere else. There's nothing private on them
+            with open(os.path.join(store.HERE, 'parts', ONSTREAM[path]), 'rb') as f:
                 return self.give(200, f.read(), 'text/html; charset=utf-8')
         if not self.ours():
             return self.give(403, b'')
@@ -1262,8 +1285,8 @@ class Page(http.server.BaseHTTPRequestHandler):
                 return self.give(200, f.read(), 'text/html; charset=utf-8')
         if path == '/version':   # the page and the old version ask this while an update goes in
             return self.give(200, json.dumps({'version': VERSION, 'going': update.leaving.is_set()}).encode(), 'application/json')
-        if path == '/fx.js':
-            with open(os.path.join(store.HERE, 'parts', 'fx.js'), 'rb') as f:
+        if path in ('/fx.js', '/stage.js'):
+            with open(os.path.join(store.HERE, 'parts', path[1:]), 'rb') as f:
                 return self.give(200, f.read(), 'text/javascript; charset=utf-8')
         if path in ('/video-editor', '/video.js', '/video-ui.js'):
             with open(os.path.join(store.HERE, 'parts', 'video.html' if path == '/video-editor' else path[1:]), 'rb') as f:
@@ -1296,16 +1319,15 @@ class Page(http.server.BaseHTTPRequestHandler):
                 return self.give(404, b'')
             with open(p, 'rb') as f:
                 return self.give(200, f.read(), 'image/png', 'max-age=86400')
-        if path == '/studio/live':   # what OBS is doing, for as long as the Studio is open
+        if path in ('/studio/live', '/onstream/puppet/live'):   # what OBS is doing, for as long as the Studio is open, and what your avatar does
             self.close_connection = True
             self.send_response(200)
             self.send_header('Content-Type', 'text/event-stream')
             self.send_header('Cache-Control', 'no-store')
             self.end_headers()
-            try:
-                studio.watch(lambda t: (self.wfile.write(t.encode()), self.wfile.flush()), update.leaving)
-            except OSError:   # you went to another tab
-                pass
+            send = lambda t: (self.wfile.write(t.encode()), self.wfile.flush())
+            with contextlib.suppress(OSError):   # you went to another tab
+                studio.watch(send, update.leaving) if path == '/studio/live' else stage.watch(send, update.leaving, self.asks('who'))
             return
         if path == '/studio/shot.jpg':
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
@@ -1345,6 +1367,16 @@ class Page(http.server.BaseHTTPRequestHandler):
             except OSError:   # the window was closed while it was waiting
                 self.close_connection = True
                 return
+        if path == '/livechat/tiktok':   # your TikTok chat, for that window and for the recorder
+            try:
+                out = tiktok.after(int(urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('after', ['-1'])[0]))
+            except ValueError:
+                return self.give(404, b'')
+            try:
+                return self.give(200, json.dumps(out).encode(), 'application/json')
+            except OSError:
+                self.close_connection = True
+                return
         if path == '/onstream/me':   # your avatar, for the preview
             if self.headers.get('Sec-Fetch-Site') not in (None, 'same-origin'):
                 return self.give(403, b'')
@@ -1358,10 +1390,10 @@ class Page(http.server.BaseHTTPRequestHandler):
             except OSError:   # you went to another tab
                 self.close_connection = True
                 return
-        if path == '/onstream/next':
-            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        if path in ('/onstream/next', '/onstream/music/next', '/onstream/weather/next'):
+            after, who = self.asks('after') or '-1', self.asks('who')
             try:
-                out = rewards.next_show(int(q.get('after', ['-1'])[0]), 'obs' if q.get('who') == ['obs'] else 'here')
+                out = rewards.next_show(int(after), 'obs' if who == 'obs' else 'here') if path == '/onstream/next' else stage.next_weather(int(after), who) if 'weather' in path else deck.next_look(int(after), self.asks('me'), who, rewards.clothes)
             except ValueError:
                 return self.give(404, b'')
             try:
@@ -1369,6 +1401,13 @@ class Page(http.server.BaseHTTPRequestHandler):
             except OSError:   # the page was closed while it was waiting
                 self.close_connection = True
                 return
+        if path.startswith('/deck/'):   # a song, and only one that's in your music folder
+            p = deck.path(path[6:])
+            return self.video(p) if p else self.give(404, b'')
+        m = re.fullmatch(r'/onstream/puppet/([0-9a-f]{8})/([a-z]{4,5})', path)   # one picture of your avatar
+        if m:
+            p = stage.picture(m[1], m[2])
+            return self.video(p) if p else self.give(404, b'')
         if path.startswith('/rwpic/'):   # the picture or video of a reward
             p = rewards.path(urllib.parse.unquote(path[7:]))
             return self.video(p) if p else self.give(404, b'')
@@ -1548,7 +1587,7 @@ def dress():
 
 def main():
     if '--check' in sys.argv:   # the version that's open wants to know if this one works
-        return
+        return update.keep_settings(VERSION)
     take = update.taken()
     if '--quiet' in sys.argv and store.DATA == store.HERE:
         sys.exit('A test copy needs its own folder. Set CLIPLINE_DATA first.')
@@ -1569,6 +1608,7 @@ def main():
         if not ours:
             return say(f'Another program is using the address that DungeonClips needs ({PORT}). Restarting the computer usually fixes that.')
     if server:
+        update.keep_settings(VERSION)
         for v in store.vods():   # pick up what was cut off last time
             retime(v)
             tidy_up(v)
@@ -1587,8 +1627,9 @@ def main():
         for job in (worker, watcher, sounds.measure, lambda: chat.keep_all(log), lambda: update.look(VERSION, log), *([lambda: fetch.newer(VERSION, log)] if fetch.REPO else [])):
             threading.Thread(target=job, daemon=True).start()
         studio.log = log
-        speak.log = sharper.log = forai.log = log
+        speak.log = sharper.log = forai.log = deck.log = stage.log = tiktok.log = log
         rewards.start(log)
+        phone.start(log)
         livechat.start(ORIGIN + '/', log)
     if '--quiet' in sys.argv:   # for testing: no window
         return threading.Event().wait()

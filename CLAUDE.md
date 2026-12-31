@@ -4,7 +4,7 @@ A Windows program for streamers: VOD in, edited vertical clips out. A small Pyth
 
 The person you're helping is probably a streamer and maybe not a programmer. Explain things in plain words.
 
-**Is this about setting it up or using it?** Read `SETUP FOR YOUR AI.md` first. The rules on top of it count for everything here.
+**Is this about setting it up or using it?** Read `SETUP FOR YOUR AI.md` first. The rules on top of it count for everything here. For using it together with what The DM had already (Stream Remote, OBS, bots, alerts), read `BRING YOUR OWN SETUP.md`.
 
 ## This version
 
@@ -57,6 +57,15 @@ This is a version for one streamer, The DM (twitch.tv/the_dungeon_master_). Nebb
 | `parts/post.py` | Posting through Buffer, and what the Calendar shows (`plan()`) and changes (`edit()`) |
 | `parts/tube.py` | YouTube without Buffer: the Google login, uploading, and what waits there |
 | `parts/streamerbot.py` | Streamer.bot: starts its actions from a reward or an alert, and reads which ones it starts by itself. It never changes anything in Streamer.bot |
+| `parts/phone.py` | The phone remote: an HTTPS server on your own network, off until you turn it on. Pairing, what each phone may do, and its own certificate. Its calls are the ones of The DM's Stream Remote, so his Android app works too: don't change those |
+| `parts/remote.html` | The page on the phone. `phone.py` puts the colors from `page.html` in |
+| `parts/kit.py` | What the phone gets besides OBS: music, avatar, weather, chat and alerts. Same calls as Stream Remote 1.1, `/api/toolkit/...`: don't change those. In VTube Studio it only takes off expressions that a phone put on |
+| `parts/qr.py` | Makes the QR codes |
+| `parts/deck.py`, `parts/deck.html`, `Music for OBS.html` | The Music tab: the songs, what each one needs, whose turn it is, and the page that plays. Only one page makes sound, and OBS goes first |
+| `parts/stage.py`, `parts/weather.html`, `parts/puppet.html`, `Weather for OBS.html`, `Picture avatar for OBS.html` | The Overlays tab: the weather, and the avatar of pictures. It has nothing to do with VTube Studio, and never talks to it |
+| `parts/stage.js` | The windows of the Music and Overlays tabs. It loads after `page.html` |
+| `tools/left bar in folders.py` | Puts the bar on the left in folders, in any version of `page.html`. Done here already. A new button goes in one of the folders in `#rail` |
+| `iphone/` | Clip Remote, the iPhone app around that page. GitHub's Mac builds and tests it, see its README |
 | `parts/studio.py` | The Studio: remote control for the real OBS, over its own WebSocket server. It only connects while the tab is open. The password stays in OBS's file, and never goes to the page or a log |
 | `parts/suite.py` | The Suite: every shortcut in `suite/` is a tile. The page only sends a number, never a path |
 | `parts/stats.py` | Views and likes of the TikToks and YouTube Shorts, for Stats in the Calendar |
@@ -70,6 +79,7 @@ This is a version for one streamer, The DM (twitch.tv/the_dungeon_master_). Nebb
 | `parts/window.py` | DungeonClips's own window that screen capture can't see |
 | `parts/taskbar.py` | DungeonClips's own name and logo in the taskbar, also when it's pinned |
 | `parts/chatpop.py`, `parts/livechat.py`, `parts/livechat.html` | The live chat on top of the game: the window, what steers it, and the chat |
+| `parts/tiktok.py` | The chat of a TikTok LIVE, for the live chat, the phone and Jelx Recorder. It opens the public page without a window and reads the messages that the page gets |
 | `parts/update.py` | Puts a new version to work while the window stays open |
 | `parts/fetch.py` | Gets new versions from the internet. Only in a version for one streamer, that has an address in `parts/start.json` |
 | `parts/store.py` | Settings and saving. `DEFAULTS` has every setting |
@@ -77,7 +87,7 @@ This is a version for one streamer, The DM (twitch.tv/the_dungeon_master_). Nebb
 | `tools/make_setup.py`, `tools/setup.cs` | Make the setup exe |
 | `tools/make_edition.py`, `editions/` | Make a version for one other streamer, with their name, look, channel and papers: a setup exe, or an update in their own repo |
 
-`saves/` (settings, Buffer key, voices), `clips/`, `emotes/`, `sounds/`, `quotes/`, `rewards/`, `logos/` and `films/` belong to the streamer. Don't change or share them. `saves/buffer.key`, `saves/twitch.key`, `saves/google.key` and `saves/avatar.key` are secrets, so never open them.
+`saves/` (settings, Buffer key, voices), `clips/`, `emotes/`, `sounds/`, `quotes/`, `rewards/`, `logos/`, `avatars/` and `films/` belong to the streamer. Don't change or share them. `saves/buffer.key`, `saves/twitch.key`, `saves/google.key` and `saves/avatar.key` are secrets, so never open them.
 
 ## Easy things to change
 
@@ -127,4 +137,4 @@ Then open `http://localhost:8850`. If the streamer made their own venv, Python i
 
 Don't post to Buffer or YouTube as a test. Those posts are real. For a test copy, set `CLIPLINE_GOOGLE`, `CLIPLINE_GOOGLE_LOGIN` and `CLIPLINE_GOOGLE_AUTH` to a fake one on this PC, and never copy `saves/google.key`. `CLIPLINE_OBSEXE` is the program that uploads wait for.
 
-Twitch and VTube Studio are real too. For a test copy, set `CLIPLINE_TWITCH`, `CLIPLINE_TWITCH_LOGIN`, `CLIPLINE_TWITCH_LIVE`, `CLIPLINE_ALERTS` and `CLIPLINE_VTS` to an address that nobody answers, like `http://127.0.0.1:1`. `CLIPLINE_SEE=1` lets a capture see the chat window of a test copy.
+Twitch and VTube Studio are real too. For a test copy, set `CLIPLINE_TWITCH`, `CLIPLINE_TWITCH_LOGIN`, `CLIPLINE_TWITCH_LIVE`, `CLIPLINE_ALERTS` and `CLIPLINE_VTS` to an address that nobody answers, like `http://127.0.0.1:1`. `CLIPLINE_SEE=1` lets a capture see the chat window of a test copy. `CLIPLINE_TIKTOK` is the address of a pretend TikTok, and `CLIPLINE_TIKTOK_WAIT` the seconds between two looks at it. TikTok answers 403 for a while when it gets asked a lot, so don't test with the real one more than you need.
