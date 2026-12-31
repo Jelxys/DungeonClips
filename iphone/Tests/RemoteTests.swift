@@ -96,6 +96,7 @@ final class RemoteTests: XCTestCase {
         get("renew")
         see("This isn't the PC from your code", 40)
         picture("7 another PC")
+        sleep(8)   // the page behind it would have made its own button by now
         let scan = app.buttons.matching(NSPredicate(format: "label == 'Scan a new code'"))
         let n = scan.count
         scan.allElementsBoundByIndex.first { $0.isHittable }!.tap()

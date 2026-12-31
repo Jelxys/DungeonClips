@@ -33,10 +33,7 @@ struct Remote: UIViewRepresentable {
         return web
     }
 
-    func updateUIView(_ web: WKWebView, context: Context) {
-        context.coordinator.my = self
-        web.isHidden = line == .other   // really gone, so VoiceOver doesn't read it, and it asks that PC nothing. Not while it's loading, because iOS can leave a hidden page hanging
-    }
+    func updateUIView(_ web: WKWebView, context: Context) { context.coordinator.my = self }
 
     static func dismantleUIView(_ web: WKWebView, coordinator: Guard) {
         coordinator.web = nil
