@@ -133,24 +133,40 @@ def events():
 
 
 # ---------- YOUR MUSIC ----------
+ALL = 'All music'
+
+
+def buttons(s):
+    """The genres for his Android app: that one only knows a flat list. A name that starts with All is for its button Use selected category, and it's never the genre of a song."""
+    over = {x['of'] for x in s['lists'] if x['of']}
+    return {ALL: '', **{f'All {k}': k for k in sorted(over)}, **{c['name']: c['name'] for c in s['cats']}}
+
+
 def music():
     s = deck.state(True)
-    n = s['now']
+    n, why, nxt = s['now'], s['why'] or ('' if s['folder'] else 'Pick a music folder in DungeonClips first.'), s['next'][:1]
     return {'success': True, 'currentId': n['id'] if n else '', 'currentTitle': n['title'] if n else '', 'currentCredit': n['credit'] if n else '', 'playing': bool(n and n['real']), 'requestedPlaying': bool(n and n['want']), 'shuffle': s['shuffle'], 'repeat': s['repeat'],
-            'playerConnected': bool(s['on']), 'volume': s['vol'], 'category': s['category'], 'categories': [c['name'] for c in s['cats']], 'tracks': [{'id': x['id'], 'title': x['title'], 'category': x['cat'], 'credit': x['credit']} for x in s['songs'] if deck.fine(x)],
-            'message': s['why'] or ('' if s['folder'] else 'Pick a music folder in DungeonClips first.')}
+            'playerConnected': bool(s['on']), 'volume': s['vol'], 'category': s['category'], 'categories': list(buttons(s))[:100], 'lists': s['lists'], 'next': s['next'], 'why': why, 'tracks': [{'id': x['id'], 'title': x['title'], 'category': x['cat'], 'credit': x['credit']} for x in s['songs'] if deck.fine(x)],
+            'message': why or (f"Playlist: {s['category'] or ALL}. Next: {nxt[0]['title']}"[:200] if nxt else '')}
 
 
 def play(b):
     a = b['action']
     if a == 'select':
-        only(b, 'id')
-        deck.press('song', {'id': b['id']})
+        if 'list' in b and (not isinstance(b['list'], str) or len(b['list']) > 256):
+            raise ValueError
+        only({k: v for k, v in b.items() if k != 'list'}, 'id')
+        deck.press('song', {k: b[k] for k in ('id', 'list') if k in b})   # list is ours: the playlist that you picked it from
     elif a in ('category', 'volume', 'shuffle', 'repeat'):
         only(b, 'value')
         if a == 'category' and not isinstance(b['value'], str):
             raise ValueError
-        deck.press('vol' if a == 'volume' else a, {'cat': '' if b['value'] == '*' else b['value'], 'vol': b['value'], 'on': b['value']})   # * is all of them
+        if a == 'category':
+            v = '' if b['value'] == '*' else b['value']   # * is all of them
+            have = {x['name'] for x in deck.lists()}
+            deck.press(a, {'cat': v if v in have or not v else buttons({'lists': deck.lists(), 'cats': []}).get(v, v)})
+        else:
+            deck.press('vol' if a == 'volume' else a, {'vol': b['value'], 'on': b['value']})
     elif a in ('play', 'pause', 'stop', 'next', 'previous', 'restart'):
         only(b)
         deck.press(a, {})

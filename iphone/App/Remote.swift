@@ -65,6 +65,7 @@ struct Remote: UIViewRepresentable {
             c?.addUserScript(WKUserScript(source: "try { '\(own)' ? localStorage.setItem('look', '\(own)') : localStorage.removeItem('look') } catch { }", injectionTime: .atDocumentStart, forMainFrameOnly: true))
             var u = URLComponents(url: my.pc.address, resolvingAgainstBaseURL: false)!
             u.fragment = once   // this part stays on the phone. The page sends it when it pairs
+            NSLog("page: asked, try %d", turn)
             web?.load(URLRequest(url: u.url!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8))
         }
 
@@ -84,6 +85,7 @@ struct Remote: UIViewRepresentable {
                 say(.other)
                 return done(.cancelAuthenticationChallenge, nil)
             }
+            NSLog("page: it's your PC")
             done(.useCredential, URLCredential(trust: trust))
         }
 
@@ -93,6 +95,7 @@ struct Remote: UIViewRepresentable {
         }
 
         func webView(_ web: WKWebView, didFinish n: WKNavigation!) {
+            NSLog("page: here")
             once = nil   // the page has it now
             turn += 1
             say(.on)
@@ -103,6 +106,7 @@ struct Remote: UIViewRepresentable {
 
         private func missed(_ e: Error) {
             if strange || (e as NSError).code == NSURLErrorCancelled { return }   // it was this app that stopped it
+            NSLog("page: error %d", (e as NSError).code)
             away()
         }
 

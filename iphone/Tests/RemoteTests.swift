@@ -58,6 +58,10 @@ final class RemoteTests: XCTestCase {
         button("Music").tap()
         see("Song")
         see("Tavern night")
+        see("Up next")
+        button("Fights").tap()   // a playlist
+        sleep(2)
+        XCTAssert(get("did").contains(#"{"action": "category", "value": "Fights"}"#))
         picture("4 music")
         button("Chat").tap()
         see("Hello from Twitch")

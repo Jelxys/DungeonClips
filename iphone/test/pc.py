@@ -53,7 +53,7 @@ class Nope(Exception):
 
 
 kits = {'music': {'success': True, 'currentId': 't1', 'currentTitle': 'Tavern night', 'currentCredit': 'Somebody, CC BY', 'playing': True, 'requestedPlaying': True, 'shuffle': False, 'repeat': True, 'playerConnected': True, 'volume': 60, 'category': '', 'categories': ['Calm', 'Fights'],
-                  'tracks': [{'id': 't1', 'title': 'Tavern night', 'category': 'Calm', 'credit': 'Somebody, CC BY'}, {'id': 't2', 'title': 'Dragon', 'category': 'Fights', 'credit': ''}], 'message': ''},
+                  'tracks': [{'id': 't1', 'title': 'Tavern night', 'category': 'Calm', 'credit': 'Somebody, CC BY'}, {'id': 't2', 'title': 'Dragon', 'category': 'Fights', 'credit': ''}], 'message': '', 'why': '', 'lists': [{'name': 'Calm', 'of': '', 'n': 1}, {'name': 'Fights', 'of': '', 'n': 1}], 'next': [{'id': 't2', 'title': 'Dragon', 'cat': 'Fights'}]},
         'avatar': {'success': True, 'mood': 'Happy', 'look': '', 'wardrobe': '', 'gesture': '', 'gesturing': False, 'voiceActive': False, 'moods': ['Neutral', 'Happy', 'Angry'], 'gestures': ['Wave', 'Jump'], 'looks': [], 'wardrobes': [], 'effects': ['Rain', 'Fog'], 'effect': '', 'effectActive': False,
                    'effectRemainingMs': 0, 'kind': 'pictures', 'message': ''},
         'chat': {'success': True, 'enabled': True, 'connected': True, 'channel': 'test', 'message': '', 'messages': [{'id': '1', 'time': '20:01', 'user': 'Ann', 'text': 'Hello from Twitch', 'site': 'twitch'}, {'id': '2', 'time': '20:02', 'user': 'Bob', 'text': 'Hello from TikTok', 'site': 'tiktok'}]},

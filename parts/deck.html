@@ -18,7 +18,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent;font:700 1
 const $ = i => document.getElementById(i), want = new URLSearchParams(location.search).get('who'), who = ['obs', 'here'].includes(want) ? want : 'look', wait = s => new Promise(f => setTimeout(f, s * 1000));   // look only shows the card, and never makes sound
 const me = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
 let st = null, cur = '', a = null, told = 0, card = 0, blocked = false, shown = '';
-const loud = () => ((st?.vol ?? 0) / 100) ** 2;   // half way sounds like half as loud
+const loud = () => Math.min(1, ((st?.vol ?? 0) / 100) ** 2 * 10 ** ((st?.song?.gain || 0) / 20));   // half way sounds like half as loud, and songs.json can say that a song has to be softer
 function fade(x, to, ms, then) { clearInterval(x.f); const from = x.volume, t = performance.now(); x.f = setInterval(() => { const k = Math.min(1, (performance.now() - t) / ms); x.volume = Math.min(1, Math.max(0, from + (to - from) * k)); if (k === 1) { clearInterval(x.f); then?.(); } }, 25); }
 function off(x) { if (!x) return; x.onended = x.onerror = x.onplaying = x.ontimeupdate = null; if (x.paused) { x.removeAttribute('src'); x.load(); } else fade(x, 0, 350, () => { x.pause(); x.removeAttribute('src'); x.load(); }); }
 function say(state) { if (!st?.song || who === 'look') return; told = Date.now(); const [id, again] = cur.split(' '); fetch('/music', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Clip-Line': '1' }, body: JSON.stringify({ do: 'said', me, id, again: +again, state, at: a?.currentTime || 0, len: Number.isFinite(a?.duration) ? a.duration : 0 }) }).catch(() => { }); }

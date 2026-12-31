@@ -37,6 +37,7 @@ jobs:
           cd iphone
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([p['udid'] for k in sorted(d) if 'iOS' in k for p in d[k] if p['name'].startswith('iPhone')][-1])")
           xcrun simctl bootstatus "$ID" -b | tail -n 3
+          xcrun simctl openurl "$ID" http://127.0.0.1:8500/on && sleep 40   # the first web page after a start takes very long here. On a real iPhone that part always runs already
           set -o pipefail
           xcodebuild -project ClipRemote.xcodeproj -scheme ClipRemote -derivedDataPath build/sim -destination "id=$ID" -resultBundlePath out/test.xcresult test | grep -E "error|Test Case|Not there|passed|failed|warning: .*App/" | tail -n 80
       - name: Get the pictures out

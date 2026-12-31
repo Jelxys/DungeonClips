@@ -61,7 +61,7 @@ This is a version for one streamer, The DM (twitch.tv/the_dungeon_master_). Nebb
 | `parts/remote.html` | The page on the phone. `phone.py` puts the colors from `page.html` in |
 | `parts/kit.py` | What the phone gets besides OBS: music, avatar, weather, chat and alerts. Same calls as Stream Remote 1.1, `/api/toolkit/...`: don't change those. In VTube Studio it only takes off expressions that a phone put on |
 | `parts/qr.py` | Makes the QR codes |
-| `parts/deck.py`, `parts/deck.html`, `Music for OBS.html` | The Music tab: the songs, what each one needs, whose turn it is, and the page that plays. Only one page makes sound, and OBS goes first |
+| `parts/deck.py`, `parts/deck.html`, `Music for OBS.html` | The Music tab: the songs, what each one needs, whose turn it is, and the page that plays. Only one page makes sound, and OBS goes first. What plays next always comes from `turns()`, the songs of the playlist that's on. Take `line` before `lock` or `bell`, never after |
 | `parts/stage.py`, `parts/weather.html`, `parts/puppet.html`, `Weather for OBS.html`, `Picture avatar for OBS.html` | The Overlays tab: the weather, and the avatar of pictures. It has nothing to do with VTube Studio, and never talks to it |
 | `parts/stage.js` | The windows of the Music and Overlays tabs. It loads after `page.html` |
 | `tools/left bar in folders.py` | Puts the bar on the left in folders, in any version of `page.html`. Done here already. A new button goes in one of the folders in `#rail` |
